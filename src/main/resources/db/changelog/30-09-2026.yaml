@@ -1,0 +1,189 @@
+databaseChangeLog:
+  - changeSet:
+      id: create-location-table-30-09-2026
+      author: dkanil
+      changes:
+        - createTable:
+            tableName: location
+            columns:
+              - column:
+                  name: id
+                  type: bigserial
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: x
+                  type: float
+                  constraints:
+                    nullable: false
+              - column:
+                  name: y
+                  type: integer
+                  constraints:
+                    nullable: false
+              - column:
+                  name: z
+                  type: integer
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints:
+                    nullable: true
+
+  - changeSet:
+      id: create-coordinates-table-30-09-2026
+      author: dkanil
+      changes:
+        - createTable:
+            tableName: coordinates
+            columns:
+              - column:
+                  name: id
+                  type: bigserial
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: x
+                  type: float
+                  constraints:
+                    nullable: false
+              - column:
+                  name: y
+                  type: bigint
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: create-route-table-30-09-2026
+      author: dkanil
+      changes:
+        - createTable:
+            tableName: route
+            columns:
+              - column:
+                  name: id
+                  type: bigserial
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+                    checkConstraint: "trim(name) != ''" # todo fix maybe won't work
+              - column:
+                  name: coordinates_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_route_coordinates
+                    references: coordinates(id)
+              - column:
+                  name: creation_date
+                  type: date
+                  defaultValueComputed: CURRENT_DATE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: from_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_route_from_location
+                    references: location(id)
+              - column:
+                  name: to_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_route_to_location
+                    references: location(id)
+              - column:
+                  name: distance
+                  type: bigint
+                  constraints:
+                    nullable: true
+              - column:
+                  name: rating
+                  type: float
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 4-add-check-constraints
+      author: system
+      changes:
+        - sql:  # todo fix maybe won't work
+            sql: >
+              ALTER TABLE coordinates ADD CONSTRAINT chk_coord_x CHECK (x > -558);
+              ALTER TABLE coordinates ADD CONSTRAINT chk_coord_y CHECK (y > -844);
+              ALTER TABLE route ADD CONSTRAINT chk_route_id CHECK (id > 0);
+              ALTER TABLE route ADD CONSTRAINT chk_route_name CHECK (length(trim(name)) > 0);
+              ALTER TABLE route ADD CONSTRAINT chk_route_distance CHECK (distance > 1);
+              ALTER TABLE route ADD CONSTRAINT chk_route_rating CHECK (rating > 0);
+
+  - changeSet: # todo didn't check
+      id: 5-create-db-functions
+      author: system
+      runOnChange: true
+      changes:
+        - sql:
+            splitStatements: false
+            sql: |
+              -- 1. Удалить один (любой) объект, значение поля rating которого эквивалентно заданному
+              CREATE OR REPLACE FUNCTION delete_route_by_rating(p_rating DOUBLE PRECISION)
+              RETURNS VOID AS $$
+              BEGIN
+                  DELETE FROM route WHERE id IN (
+                      SELECT id FROM route WHERE rating = p_rating LIMIT 1
+                  );
+              END;
+              $$ LANGUAGE plpgsql;
+
+              -- 2. Вернуть массив объектов, значение поля name которых содержит заданную подстроку
+              CREATE OR REPLACE FUNCTION get_routes_by_name_substring(p_substring VARCHAR)
+              RETURNS SETOF route AS $$
+              BEGIN
+                  -- Используем ILIKE для регистронезависимого поиска
+                  RETURN QUERY SELECT * FROM route WHERE name ILIKE '%' || p_substring || '%';
+              END;
+              $$ LANGUAGE plpgsql;
+
+              -- 3. Вернуть массив объектов, значение поля rating которых больше заданного
+              CREATE OR REPLACE FUNCTION get_routes_by_rating_greater(p_rating DOUBLE PRECISION)
+              RETURNS SETOF route AS $$
+              BEGIN
+                  RETURN QUERY SELECT * FROM route WHERE rating > p_rating;
+              END;
+              $$ LANGUAGE plpgsql;
+
+              -- 4. Найти самый короткий (или длинный) маршрут между указанными пользователем локациями
+              CREATE OR REPLACE FUNCTION get_extreme_route_between_locations(p_from_id INT, p_to_id INT, p_find_shortest BOOLEAN)
+              RETURNS SETOF route AS $$
+              BEGIN
+                  IF p_find_shortest THEN
+                      RETURN QUERY SELECT * FROM route
+                                   WHERE from_id = p_from_id AND to_id = p_to_id
+                                   ORDER BY distance ASC NULLS LAST LIMIT 1;
+                  ELSE
+                      RETURN QUERY SELECT * FROM route
+                                   WHERE from_id = p_from_id AND to_id = p_to_id
+                                   ORDER BY distance DESC NULLS LAST LIMIT 1;
+                  END IF;
+              END;
+              $$ LANGUAGE plpgsql;
+
+              -- 5. Найти все маршруты между указанными пользователем локациями, отсортировать список по заданному параметру
+              CREATE OR REPLACE FUNCTION get_routes_between_locations_sorted(p_from_id INT, p_to_id INT, p_sort_column VARCHAR)
+              RETURNS SETOF route AS $$
+              BEGIN
+                  -- Здесь используем динамический SQL, так как имя колонки для ORDER BY передается как параметр
+                  RETURN QUERY EXECUTE format('
+                      SELECT * FROM route
+                      WHERE from_id = $1 AND to_id = $2
+                      ORDER BY %I ASC
+                  ', p_sort_column) USING p_from_id, p_to_id;
+              END;
+              $$ LANGUAGE plpgsql;
