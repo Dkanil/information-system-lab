@@ -21,7 +21,8 @@ databaseChangeLog:
                   type: double precision
                   constraints:
                     nullable: false
-        - sql:  # todo fix maybe won't work
-            sql: >
+
+        - sql:
+            sql: |
               ALTER TABLE coordinates ADD CONSTRAINT chk_coord_x CHECK (x > -558);
               ALTER TABLE coordinates ADD CONSTRAINT chk_coord_y CHECK (y > -844);

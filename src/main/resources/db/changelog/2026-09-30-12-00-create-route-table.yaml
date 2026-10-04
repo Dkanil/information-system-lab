@@ -16,14 +16,11 @@ databaseChangeLog:
                   type: varchar(255)
                   constraints:
                     nullable: false
-                    checkConstraint: "trim(name) != ''" # todo move to constraints
               - column:
                   name: coordinates_id
                   type: bigint
                   constraints:
                     nullable: false
-                    foreignKeyName: fk_route_coordinates
-                    references: coordinates(id)
               - column:
                   name: creation_date
                   type: date
@@ -35,15 +32,11 @@ databaseChangeLog:
                   type: bigint
                   constraints:
                     nullable: false
-                    foreignKeyName: fk_route_from_location
-                    references: location(id)
               - column:
                   name: to_id
                   type: bigint
                   constraints:
                     nullable: false
-                    foreignKeyName: fk_route_to_location
-                    references: location(id)
               - column:
                   name: distance
                   type: double precision
@@ -55,8 +48,29 @@ databaseChangeLog:
                   constraints:
                     nullable: false
 
-        - sql:  # todo fix maybe won't work
-            sql: >
+        - addForeignKeyConstraint:
+            baseTableName: route
+            baseColumnNames: coordinates_id
+            constraintName: fk_route_coordinates_id
+            referencedTableName: coordinates
+            referencedColumnNames: id
+
+        - addForeignKeyConstraint:
+            baseTableName: route
+            baseColumnNames: location_id
+            constraintName: fk_route_from_location_id
+            referencedTableName: location
+            referencedColumnNames: id
+
+        - addForeignKeyConstraint:
+            baseTableName: route
+            baseColumnNames: location_id
+            constraintName: fk_route_to_location_id
+            referencedTableName: location
+            referencedColumnNames: id
+
+        - sql:
+            sql: |
               ALTER TABLE route ADD CONSTRAINT chk_route_id CHECK (id > 0);
               ALTER TABLE route ADD CONSTRAINT chk_route_name CHECK (length(trim(name)) > 0);
               ALTER TABLE route ADD CONSTRAINT chk_route_distance CHECK (distance > 1);
