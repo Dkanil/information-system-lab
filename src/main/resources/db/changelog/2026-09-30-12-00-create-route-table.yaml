@@ -1,0 +1,63 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2026-09-30-12-00-create-route-table
+      author: dkanil
+      changes:
+        - createTable:
+            tableName: route
+            columns:
+              - column:
+                  name: id
+                  type: serial
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+                    checkConstraint: "trim(name) != ''" # todo move to constraints
+              - column:
+                  name: coordinates_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_route_coordinates
+                    references: coordinates(id)
+              - column:
+                  name: creation_date
+                  type: date
+                  defaultValueComputed: CURRENT_DATE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: from_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_route_from_location
+                    references: location(id)
+              - column:
+                  name: to_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_route_to_location
+                    references: location(id)
+              - column:
+                  name: distance
+                  type: double precision
+                  constraints:
+                    nullable: true
+              - column:
+                  name: rating
+                  type: double precision
+                  constraints:
+                    nullable: false
+
+        - sql:  # todo fix maybe won't work
+            sql: >
+              ALTER TABLE route ADD CONSTRAINT chk_route_id CHECK (id > 0);
+              ALTER TABLE route ADD CONSTRAINT chk_route_name CHECK (length(trim(name)) > 0);
+              ALTER TABLE route ADD CONSTRAINT chk_route_distance CHECK (distance > 1);
+              ALTER TABLE route ADD CONSTRAINT chk_route_rating CHECK (rating > 0);

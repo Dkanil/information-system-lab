@@ -1,0 +1,33 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2026-09-30-10-00-create-location-table
+      author: dkanil
+      changes:
+        - createTable:
+            tableName: location
+            columns:
+              - column:
+                  name: id
+                  type: bigserial
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: x
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: y
+                  type: real
+                  constraints:
+                    nullable: false
+              - column:
+                  name: z
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints:
+                    nullable: true

@@ -1,0 +1,27 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2026-09-30-11-00-create-coordinates-table
+      author: dkanil
+      changes:
+        - createTable:
+            tableName: coordinates
+            columns:
+              - column:
+                  name: id
+                  type: bigserial
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: x
+                  type: double precision
+                  constraints:
+                    nullable: false
+              - column:
+                  name: y
+                  type: double precision
+                  constraints:
+                    nullable: false
+        - sql:  # todo fix maybe won't work
+            sql: >
+              ALTER TABLE coordinates ADD CONSTRAINT chk_coord_x CHECK (x > -558);
+              ALTER TABLE coordinates ADD CONSTRAINT chk_coord_y CHECK (y > -844);

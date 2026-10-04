@@ -1,16 +1,16 @@
 package org.example.domain
 
-import java.util.Date
+import java.time.LocalDate
 
 data class Route(
-  val id: Long, // todo: Greater than 0, unique, auto-generated
+  val id: Int, // todo: Greater than 0, unique, auto-generated
   val name: String, // todo: Can't be empty
   val coordinates: Coordinates,
-  val creationDate: Date, // todo: Auto-generated
+  val creationDate: LocalDate, // todo: Auto-generated
   val from: Location,
   val to: Location,
-  val distance: Long?, // todo: Greater than 1
-  val rating: Float, // todo: Greater than 0
+  val distance: Double?, // todo: Greater than 1
+  val rating: Double, // todo: Greater than 0
 )
 
 
