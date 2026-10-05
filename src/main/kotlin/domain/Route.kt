@@ -1,10 +1,10 @@
-package org.example.domain
+package domain
 
 import java.time.LocalDate
 
 data class Route(
   val id: Int, // todo: Greater than 0, unique, auto-generated
-  val name: String, // todo: Can't be empty
+  val name: String, // todo: Can't be empty, max len = 255
   val coordinates: Coordinates,
   val creationDate: LocalDate, // todo: Auto-generated
   val from: Location,
@@ -12,12 +12,3 @@ data class Route(
   val distance: Double?, // todo: Greater than 1
   val rating: Double, // todo: Greater than 0
 )
-
-
-
-
-
-
-
-
-

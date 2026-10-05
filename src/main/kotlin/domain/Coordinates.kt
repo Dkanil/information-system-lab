@@ -1,4 +1,4 @@
-package org.example.domain
+package domain
 
 data class Coordinates(
   val x: Double, // todo: Greater than -558

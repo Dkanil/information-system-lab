@@ -54,24 +54,27 @@ databaseChangeLog:
             constraintName: fk_route_coordinates_id
             referencedTableName: coordinates
             referencedColumnNames: id
+            onDelete: CASCADE
 
         - addForeignKeyConstraint:
             baseTableName: route
-            baseColumnNames: location_id
+            baseColumnNames: from_id
             constraintName: fk_route_from_location_id
             referencedTableName: location
             referencedColumnNames: id
+            onDelete: CASCADE
 
         - addForeignKeyConstraint:
             baseTableName: route
-            baseColumnNames: location_id
+            baseColumnNames: to_id
             constraintName: fk_route_to_location_id
             referencedTableName: location
             referencedColumnNames: id
+            onDelete: CASCADE
 
         - sql:
             sql: |
               ALTER TABLE route ADD CONSTRAINT chk_route_id CHECK (id > 0);
-              ALTER TABLE route ADD CONSTRAINT chk_route_name CHECK (length(trim(name)) > 0);
+              ALTER TABLE route ADD CONSTRAINT chk_route_name CHECK (length(name) > 0);
               ALTER TABLE route ADD CONSTRAINT chk_route_distance CHECK (distance > 1);
               ALTER TABLE route ADD CONSTRAINT chk_route_rating CHECK (rating > 0);
