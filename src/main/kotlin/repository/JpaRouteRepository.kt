@@ -33,12 +33,9 @@ open class JpaRouteRepository(private val entityManager: EntityManager) : RouteR
 
   @Transactional
   override fun create(data: RouteDto): Long {
-    val coordinates = entityManager.find(CoordinatesEntity::class.java, data.coordinatesId)
-      ?: throw EntityNotFoundException("Coordinates with id=${data.coordinatesId} not found")
-    val from = entityManager.find(LocationEntity::class.java, data.fromId)
-      ?: throw EntityNotFoundException("Location with id=${data.fromId} not found")
-    val to = entityManager.find(LocationEntity::class.java, data.toId)
-      ?: throw EntityNotFoundException("Location with id=${data.toId} not found")
+    val coordinates = findCoordinatesById(data.coordinatesId)
+    val from = findLocationById(data.fromId)
+    val to = findLocationById(data.toId)
     val route = RouteEntity(
       name = data.name,
       coordinates = coordinates,
@@ -92,13 +89,18 @@ open class JpaRouteRepository(private val entityManager: EntityManager) : RouteR
     )
   }
 
+  private fun findCoordinatesById(id: Long): CoordinatesEntity =
+    entityManager.find(CoordinatesEntity::class.java, id)
+      ?: throw EntityNotFoundException("Coordinates with id=$id not found")
+
+  private fun findLocationById(id: Long): LocationEntity =
+    entityManager.find(LocationEntity::class.java, id)
+      ?: throw EntityNotFoundException("Location with id=$id not found")
+
   private fun RouteEntity.update(data: RouteDto) {
-    val coordinates = entityManager.find(CoordinatesEntity::class.java, data.coordinatesId)
-      ?: throw EntityNotFoundException("Coordinates with id=${data.coordinatesId} not found")
-    val from = entityManager.find(LocationEntity::class.java, data.fromId)
-      ?: throw EntityNotFoundException("Location with id=${data.fromId} not found")
-    val to = entityManager.find(LocationEntity::class.java, data.toId)
-      ?: throw EntityNotFoundException("Location with id=${data.toId} not found")
+    val coordinates = findCoordinatesById(data.coordinatesId)
+    val from = findLocationById(data.fromId)
+    val to = findLocationById(data.toId)
     name = data.name
     this.coordinates = coordinates
     this.from = from
