@@ -7,28 +7,32 @@ databaseChangeLog:
             splitStatements: false
             sql: |
               CREATE OR REPLACE FUNCTION delete_route_by_rating(p_rating DOUBLE PRECISION)
-              RETURNS VOID AS $$
+              RETURNS INTEGER AS $$
+              DECLARE
+                deleted_id INTEGER;
               BEGIN
                 DELETE FROM route WHERE id IN (
                   SELECT id FROM route WHERE rating = p_rating
                   ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED
-                );
+                ) RETURNING id INTO deleted_id;
+                RETURN deleted_id;
               END;
               $$ LANGUAGE plpgsql;
 
-              CREATE OR REPLACE FUNCTION get_routes_by_name_substring(p_substring VARCHAR)
+              CREATE OR REPLACE FUNCTION get_routes_by_name_substring(p_substring VARCHAR, p_offset INTEGER, p_limit INTEGER)
               RETURNS SETOF route AS $$
               BEGIN
                 RETURN QUERY SELECT * FROM route
                   WHERE strpos(lower(name), lower(p_substring)) > 0
-                  ORDER BY id;
+                  ORDER BY id LIMIT p_limit OFFSET p_offset;
               END;
               $$ LANGUAGE plpgsql;
 
-              CREATE OR REPLACE FUNCTION get_routes_by_rating_greater(p_rating DOUBLE PRECISION)
+              CREATE OR REPLACE FUNCTION get_routes_by_rating_greater(p_rating DOUBLE PRECISION, p_offset INTEGER, p_limit INTEGER)
               RETURNS SETOF route AS $$
               BEGIN
-                RETURN QUERY SELECT * FROM route WHERE rating > p_rating ORDER BY id;
+                RETURN QUERY SELECT * FROM route WHERE rating > p_rating
+                  ORDER BY id LIMIT p_limit OFFSET p_offset;
               END;
               $$ LANGUAGE plpgsql;
 
@@ -44,7 +48,9 @@ databaseChangeLog:
               END;
               $$ LANGUAGE plpgsql;
 
-              CREATE OR REPLACE FUNCTION get_routes_between_locations_sorted(p_from_id BIGINT, p_to_id BIGINT, p_sort_column VARCHAR)
+              CREATE OR REPLACE FUNCTION get_routes_between_locations_sorted(
+                p_from_id BIGINT, p_to_id BIGINT, p_sort_column VARCHAR, p_offset INTEGER, p_limit INTEGER
+              )
               RETURNS SETOF route AS $$
               BEGIN
                 IF p_sort_column IS NULL OR p_sort_column NOT IN (
@@ -56,6 +62,7 @@ databaseChangeLog:
                   SELECT * FROM route
                   WHERE from_id = $1 AND to_id = $2
                   ORDER BY %I ASC NULLS LAST, id ASC
-                ', p_sort_column) USING p_from_id, p_to_id;
+                  LIMIT $3 OFFSET $4
+                ', p_sort_column) USING p_from_id, p_to_id, p_limit, p_offset;
               END;
               $$ LANGUAGE plpgsql;
