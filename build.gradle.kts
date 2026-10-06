@@ -1,6 +1,9 @@
 plugins {
   kotlin("jvm") version "2.3.21"
   kotlin("plugin.jpa") version "2.3.21"
+  kotlin("plugin.spring") version "2.3.21"
+  id("com.gradleup.shadow") version "9.6.1"
+  application
 }
 
 group = "org.example"
@@ -27,11 +30,13 @@ dependencies {
   implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.22.3")
 
   implementation("org.jetbrains.kotlin:kotlin-reflect")
+  implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.22.3")
+  implementation("org.apache.tomcat.embed:tomcat-embed-core:10.1.60")
+  testImplementation("org.mockito.kotlin:mockito-kotlin:5.4.0")
 
   testImplementation(kotlin("test-junit5"))
   testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.10.1")
   testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.1")
-  testImplementation("org.springframework:spring-test:6.2.19")
 }
 
 kotlin {
@@ -40,5 +45,50 @@ kotlin {
 
 tasks.test {
   useJUnitPlatform()
-  inputs.property("testDatabaseUrl", providers.environmentVariable("LAB_TEST_DATABASE_URL").orElse(""))
+}
+
+application {
+  mainClass.set("org.example.MainKt")
+}
+
+tasks.shadowJar {
+  mergeServiceFiles()
+  append("META-INF/spring.handlers")
+  append("META-INF/spring.schemas")
+  append("META-INF/spring.tooling")
+  filesMatching(listOf(
+    "META-INF/services/**",
+    "META-INF/*.kotlin_module",
+    "META-INF/spring.handlers",
+    "META-INF/spring.schemas",
+    "META-INF/spring.tooling"
+  )) {
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+  }
+  exclude("META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA", "META-INF/INDEX.LIST")
+}
+
+tasks.assemble {
+  dependsOn(tasks.shadowJar)
+}
+
+val frontendInstall by tasks.registering(Exec::class) {
+  workingDir("frontend")
+  commandLine("npm", "ci")
+  inputs.files("frontend/package.json", "frontend/package-lock.json")
+  outputs.dir("frontend/node_modules")
+}
+
+val frontendBuild by tasks.registering(Exec::class) {
+  dependsOn(frontendInstall)
+  workingDir("frontend")
+  commandLine("npm", "run", "build")
+  inputs.dir("frontend/src")
+  inputs.files("frontend/index.html", "frontend/vite.config.js", "frontend/package-lock.json")
+  outputs.dir("frontend/dist")
+}
+
+tasks.processResources {
+  dependsOn(frontendBuild)
+  from("frontend/dist") { into("static") }
 }
