@@ -1,0 +1,361 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[russian]{babel}
+\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{geometry}
+\usepackage{booktabs,longtable,array}
+\usepackage{caption}
+\usepackage{hyperref}
+\usepackage{graphicx}
+
+\usepackage{minted}
+\usemintedstyle{colorful}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\geometry{left=2cm,right=2cm,top=2cm,bottom=2cm}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue,pdftitle={Информационная система Route. Лабораторная работа 1},pdfauthor={Козаченко Данил Александрович}}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0.25em}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\tikzset{
+  uml/.style={draw,rectangle,align=left,font=\small,inner sep=7pt,line width=0.5pt},
+  dependency/.style={-{Straight Barb[length=2mm,width=2mm]},dashed},
+  association/.style={-{Straight Barb[length=2mm,width=2mm]}},
+  realization/.style={-{Triangle[open,length=2.5mm,width=2mm]},dashed},
+  package/.style={draw,rectangle,align=center,minimum width=3.6cm,minimum height=1.25cm,font=\small}
+}
+
+\begin{document}
+\input{title}
+
+\begin{centering}
+  \renewcommand{\contentsname}{Содержание}
+  \tableofcontents
+\end{centering}
+\newpage
+
+
+  \section{Цель работы}
+  Разработать информационную систему для управления объектами класса Route и связанными координатами и локациями. Реализовать серверную бизнес-логику, хранение данных через ORM, веб-интерфейс, специальные операции PostgreSQL и синхронизацию открытых клиентов.
+
+
+  \section{Текст задания}
+  \textbf{Вариант 466217.} Реализовать информационную систему, которая позволяет взаимодействовать с объектами класса Route. Поля объектов и ограничения приведены в таблицах~\ref{tab:route}--\ref{tab:location}.
+
+  \subsection{Объекты и ограничения полей}
+  {\small
+    \begin{longtable}{L{3.0cm}L{3.3cm}L{9.3cm}}
+      \caption{Поля класса Route}\label{tab:route}\\
+      \toprule Поле & Тип & Ограничения\\ \midrule
+      \endfirsthead
+      \toprule Поле & Тип & Ограничения\\ \midrule
+      \endhead
+      \texttt{id} & Integer & Не null, больше 0, уникально; генерируется автоматически.\\
+      \texttt{name} & String & Не null, строка не может быть пустой.\\
+      \texttt{coordinates} & Coordinates & Не null.\\
+      \texttt{creationDate} & LocalDate & Не null; генерируется автоматически.\\
+      \texttt{from} & Location & Не null.\\
+      \texttt{to} & Location & Не null.\\
+      \texttt{distance} & Double & Может быть null; заданное значение больше 1.\\
+      \texttt{rating} & double & Значение больше 0.\\
+      \bottomrule
+    \end{longtable}
+    \begin{longtable}{L{3.0cm}L{3.3cm}L{9.3cm}}
+      \caption{Поля класса Coordinates}\label{tab:coordinates}\\
+      \toprule Поле & Тип & Ограничения\\ \midrule
+      \endfirsthead
+      \toprule Поле & Тип & Ограничения\\ \midrule
+      \endhead
+      \texttt{x} & double & Значение больше $-558$.\\
+      \texttt{y} & Double & Не null, значение больше $-844$.\\
+      \bottomrule
+    \end{longtable}
+    \begin{longtable}{L{3.0cm}L{3.3cm}L{9.3cm}}
+      \caption{Поля класса Location}\label{tab:location}\\
+      \toprule Поле & Тип & Ограничения\\ \midrule
+      \endfirsthead
+      \toprule Поле & Тип & Ограничения\\ \midrule
+      \endhead
+      \texttt{x} & Long & Не null.\\
+      \texttt{y} & Float & Не null.\\
+      \texttt{z} & long & Дополнительные ограничения не заданы.\\
+      \texttt{name} & String & Может быть null.\\
+      \bottomrule
+    \end{longtable}
+  }
+
+  \subsection{Функциональные и технические требования}
+  \begin{itemize}
+    \item Основное назначение информационной системы - управление объектами, созданными на основе заданного в варианте класса.
+    \item Необходимо, чтобы с помощью системы можно было выполнить следующие операции с объектами: создание нового объекта, получение информации об объекте по ИД, обновление объекта (модификация его атрибутов), удаление объекта. Операции должны осуществляться в отдельных окнах (интерфейсах) приложения. При получении информации об объекте класса должна также выводиться информация о связанных с ним объектах.
+    \item При создании объекта класса необходимо дать пользователю возможность связать новый объект с объектами вспомогательных классов, которые могут быть связаны с созданным объектом и уже есть в системе.
+    \item Выполнение операций по управлению объектами должно осуществляться на серверной части (не на клиенте), изменения должны синхронизироваться с базой данных.
+    \item На главном экране системы должен выводиться список текущих объетов в виде таблицы (каждый атрибут объекта - отдельная колонка в таблице). При отображении таблицы должна использоваться пагинация (если все объекты не помещаются на одном экране).
+    \item Нужно обеспечить возможность фильтровать/сортировать строки таблицы, которые показывают объекты (по значениям любой из строковых колонок). Фильтрация элементов должна производиться по неполному совпадению.
+    \item Переход к обновлению (модификации) объекта должен быть возможен из таблицы с общим списком объектов и из области с визуализацией объекта (при ее реализации).
+    \item При добавлении/удалении/изменении объекта, он должен автоматически появиться/исчезнуть/измениться в интерфейсах у других пользователей, авторизованных в системе.
+    \item Если при удалении объекта с ним связан другой объект, связанные объекты должны удаляться.
+    \item Пользователи должны иметь возможность просмотра всех объектов. Для модификации объекта должно открываться отдельное диалоговое окно. При вводе некорректных значений в поля объекта должны появляться информативные сообщения о соответствующих ошибках.
+  \end{itemize}
+
+  В системе должен быть реализован отдельный пользовательский интерфейс для выполнения специальных операций над объектами:
+  \begin{itemize}
+    \item Удалить один (любой) объект, значение поля rating которого эквивалентно заданному.
+    \item Вернуть массив объектов, значение поля name которых содержит заданную подстроку.
+    \item Вернуть массив объектов, значение поля rating которых больше заданного.
+    \item Найти самый короткий (или длинный) маршрут между указанными пользователем локациями.
+    \item Найти все маршруты между указанными пользователем локациями, отсортировать список по заданному параметру.
+  \end{itemize}
+
+  Представленные операции должны быть реализованы в качестве функций БД, которые необходимо вызывать из уровня бизнес-логики приложения.
+
+  Особенности хранения объектов, которые должны быть реализованы в системе:
+  \begin{itemize}
+    \item Организовать хранение данных об объектах в реляционной СУБД (PostgreSQL). Каждый объект, с которым работает ИС, должен быть сохранен в базе данных.
+    \item Все требования к полям класса (указанные в виде комментариев к описанию классов) должны быть выполнены на уровне ORM и БД.
+    \item Для генерации поля id использовать средства базы данных.
+    \item Для подключения к БД на кафедральном сервере использовать хост pg, имя базы данных - studs, имя пользователя/пароль совпадают с таковыми для подключения к серверу.
+  \end{itemize}
+
+  При создании системы нужно учитывать следующие особенности организации взаимодействия с пользователем:
+  \begin{itemize}
+    \item Система должна реагировать на некорректный пользовательский ввод, ограничивая ввод недопустимых значений и информируя пользователей о причине ошибки.
+    \item Переходы между различными логически обособленными частями системы должны осуществляться с помощью меню.
+    \item При добавлении/удалении/изменении объекта, он должен автоматически появиться/исчезнуть/измениться на области у всех других клиентов.
+  \end{itemize}
+
+  При разработке ИС должны учитываться следующие требования:
+  \begin{itemize}
+    \item В качестве основы для реализации ИС необходимо использовать Spring MVC.
+    \item Для создания уровня хранения необходимо использовать EclipseLink.
+    \item Разные уровни приложения должны быть отделены друг от друга, разные логические части ИС должны находиться в отдельных компонентах.
+  \end{itemize}
+
+
+  \section{Архитектура и реализация}
+
+  \subsection{Используемые технологии}
+  Сервер написан на Kotlin и использует Spring MVC. Встроенный Tomcat предоставляет Servlet-контейнер. Доступ к данным реализован с помощью Jakarta Persistence и EclipseLink; используется PostgreSQL. Схема и функции БД создаются существующими миграциями Liquibase. Клиент написан на React и собирается Vite. Сборка Gradle включает клиентские файлы в ресурсы приложения, поэтому сервер предоставляет и HTTP API, и веб-интерфейс.
+
+  \subsection{Разделение слоёв}
+  Контроллеры принимают HTTP-запросы и передают DTO сервисам. Сервисы содержат проверки и бизнес-логику, задают границы транзакций и вызывают репозитории. Репозитории работают с EntityManager, создают и изменяют управляемые сущности, выполняют запросы и вызывают функции PostgreSQL.
+
+  DTO создания и обновления содержат только пользовательские поля. Для Route связи передаются идентификаторами \texttt{coordinatesId}, \texttt{fromId} и \texttt{toId}. Генерируемые ID и дата создания не входят в эти DTO. При чтении маршрута возвращаются также полные данные его координат и обеих локаций.
+
+  Префиксы HTTP-маршрутов находятся в \texttt{routes.ApiRoutes}, а отдельные обработчики задаются аннотациями Spring MVC. Клиентское меню переключает разделы \texttt{routes}, \texttt{coordinates}, \texttt{locations} и \texttt{operations} через hash-маршруты.
+
+  \subsection{Валидация и обработка ошибок}
+  Сервисы проверяют границы координат, непустое имя маршрута, положительный рейтинг и ограничение расстояния. Перед созданием и обновлением Route проверяется существование выбранных вспомогательных объектов. Ошибки содержат имена полей и отображаются в форме.
+
+  Обязательные поля и связи также отражены в JPA-аннотациях; числовые ограничения и имя маршрута проверяются ORM callbacks. Миграции задают \texttt{NOT NULL}, первичные и внешние ключи и \texttt{CHECK}. Имена хранятся как \texttt{varchar(255)}, соответствующая длина проверяется до записи.
+
+  \texttt{ApiExceptionHandler} возвращает HTTP 400 при некорректных данных, HTTP 404 при отсутствии объекта и HTTP 409 при конфликте с ограничениями БД. Некорректные типы JSON, отсутствие обязательных чисел и выход за диапазон целочисленного типа отклоняются при разборе запроса.
+
+  \subsection{CRUD и транзакции}
+  Создание и обновление разделены: \texttt{create(dto)} использует \texttt{persist}, а \texttt{update(id, dto)} загружает существующую сущность и меняет её поля. Изменения управляемого объекта синхронизируются с БД при завершении транзакции. Методы создания, обновления и удаления возвращают ID типа Long. ID Route в сущности и БД остаётся Integer, как задано вариантом.
+
+  Идентификаторы генерируются средствами PostgreSQL. Дата создания маршрута устанавливается автоматически перед первой записью и не обновляется через ORM. На чтении используются транзакции \texttt{readOnly}; операции изменения выполняются в обычных транзакциях.
+
+  Удаление Route сохраняет координаты и локации для повторного использования. При удалении Location или Coordinates внешние ключи с \texttt{ON DELETE CASCADE} удаляют использующие их маршруты. Каскадное удаление вспомогательных объектов со стороны Route не применяется.
+
+  \subsection{Пагинация, фильтрация и сортировка}
+  Списки принимают смещение \texttt{offset} и размер \texttt{limit}. Сервис запрашивает одну дополнительную запись, чтобы вычислить \texttt{hasNext}; клиент получает только запрошенное количество объектов. Размер страницы выбирается в интерфейсе.
+
+  Фильтрация и сортировка выполняются на сервере до пагинации. В таблице маршрутов доступны имя Route и имена локаций from/to. Поиск выполняется по регистронезависимому неполному совпадению; символы \% и \_ трактуются как обычные символы. Таблица локаций поддерживает фильтрацию и сортировку по имени.
+
+  \subsection{Специальные операции}
+  Для специальных действий предусмотрен отдельный раздел интерфейса. Его контроллер вызывает RouteService, который обращается к JpaRouteRepository и функциям БД.
+
+    {\small
+  \begin{longtable}{L{6.7cm}L{9.3cm}}
+    \caption{Функции PostgreSQL для специальных операций}\label{tab:functions}\\
+    \toprule Функция & Назначение\\ \midrule
+    \endfirsthead
+    \toprule Функция & Назначение\\ \midrule
+    \endhead
+    \path{delete_route_by_rating} & Удаление одного маршрута с рейтингом, равным параметру; результатом является его ID.\\
+    \path{get_routes_by_name_substring} & Поиск маршрутов, имя которых содержит заданную подстроку.\\
+    \path{get_routes_by_rating_greater} & Поиск маршрутов с рейтингом больше заданного.\\
+    \path{get_extreme_route_between_locations} & Поиск самого короткого или длинного маршрута между заданными from/to.\\
+    \path{get_routes_between_locations_sorted} & Получение маршрутов между заданными from/to, отсортированных по выбранному полю.\\
+    \bottomrule
+  \end{longtable}
+  }
+
+  Списковые функции применяют LIMIT и OFFSET в БД. Поиск экстремального расстояния исключает записи с неизвестным расстоянием. Маршруты направлены: перестановка from/to меняет условие поиска. Поля сортировки ограничены перечислением \texttt{RouteSortField} и проверяются внутри функции БД; имя колонки экранируется через \texttt{format} с форматом \texttt{\%I}.
+
+  \subsection{Синхронизация клиентов}
+  Сервисы публикуют событие \texttt{DataChanged} после успешного выполнения операции изменения. \texttt{ChangeController} обрабатывает его через \texttt{@TransactionalEventListener}: доставка клиентам происходит после commit транзакции. При rollback уведомление не отправляется.
+
+  Клиенты подписываются на \texttt{/api/events} через EventSource. После события изменения они перечитывают таблицы, открытые карточки и результаты ранее выполненных операций чтения. При восстановлении соединения данные также обновляются. В диалоге редактирования несохранённый ввод сохраняется, а при изменении данных другим клиентом выводится уведомление.
+
+  \subsection{Пользовательский интерфейс}
+  Меню выделяет основные логические разделы. Создание, просмотр, изменение и удаление доступны через отдельные диалоги. Из таблицы можно перейти к редактированию объекта или открыть его по ID. Форма маршрута предлагает существующие координаты и локации через пагинируемые списки.
+
+  Каждый атрибут Route представлен отдельной колонкой таблицы. В колонках связей дополнительно показаны ID и поля связанных объектов. Формы показывают ошибки рядом с соответствующими полями. На странице специальных операций пользователь вводит параметры, запускает функцию и получает таблицу результатов либо подтверждение удаления.
+
+  Значения Long передаются в JSON десятичными строками, чтобы JavaScript не терял точность 64-битных целых чисел. Числа с плавающей точкой передаются JSON-числами, дата --- в формате ISO.
+
+  \clearpage
+
+
+  \section{UML-диаграммы}
+
+  \subsection{Классы объектов хранения}
+  На рисунке~\ref{fig:entities} показаны поля сущностей и связи many-to-one. Знак вопроса обозначает nullable Kotlin-тип. Nullable ID до сохранения допускает генерацию значения БД; дата создания становится заполненной перед вставкой.
+
+  \begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}
+      \node[uml] (route) at (0,0) {\begin{tabular}{l}
+                                     \textbf{RouteEntity}           \\\hline
+                                     id: Int?                       \\name: String \\coordinates: CoordinatesEntity \\creationDate: LocalDate? \\from: LocationEntity \\to: LocationEntity \\distance: Double? \\rating: Double \\\hline
+                                     + generateCreationDate(): Unit \\+ validate(): Unit
+      \end{tabular}};
+      \node[uml] (coord) at (8,2.5) {\begin{tabular}{l}
+                                       \textbf{CoordinatesEntity} \\\hline
+                                       id: Long?                  \\x: Double                  \\y: Double                  \\\hline
+                                       + validate(): Unit
+      \end{tabular}};
+      \node[uml] (loc) at (8,-2.0) {\begin{tabular}{l}
+                                      \textbf{LocationEntity} \\\hline
+                                      id: Long?               \\x: Long               \\y: Float               \\z: Long               \\name: String?
+      \end{tabular}};
+      \draw[association] (route.north east) -- node[above,sloped,font=\scriptsize] {coordinates} node[below,near start,font=\scriptsize] {0..*} node[below,near end,font=\scriptsize] {1} (coord.west);
+      \draw[association] ($(route.east)+(0,-0.1)$) -- node[above,sloped,font=\scriptsize] {from} node[below,near start,font=\scriptsize] {0..*} node[below,near end,font=\scriptsize] {1} ($(loc.west)+(0,0.45)$);
+      \draw[association] ($(route.east)+(0,-0.9)$) -- node[below,sloped,font=\scriptsize] {to} node[above,near start,font=\scriptsize] {0..*} node[above,near end,font=\scriptsize] {1} ($(loc.west)+(0,-0.45)$);
+    \end{tikzpicture}
+    \caption{UML-диаграмма сущностей}\label{fig:entities}
+  \end{figure}
+
+  \clearpage
+
+  \subsection{Классы сервисов, контроллеров и репозиториев}
+  Рисунок~\ref{fig:layers} отражает зависимости основных классов. Репозитории реализуют отдельные интерфейсы; RouteService также обращается к CoordinatesRepository и LocationRepository для проверки связей. Событие изменения является отдельным сообщением и обрабатывается после commit.
+
+  \begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[font=\scriptsize]
+\node[uml] (rc) at (0,0) {\textbf{RouteController}};
+\node[uml] (cc) at (5.2,0) {\textbf{CoordinatesController}};
+\node[uml] (lc) at (10.4,0) {\textbf{LocationController}};
+\node[uml] (rs) at (0,-2) {\textbf{RouteService}};
+\node[uml] (cs) at (5.2,-2) {\textbf{CoordinatesService}};
+\node[uml] (ls) at (10.4,-2) {\textbf{LocationService}};
+\node[uml] (rr) at (0,-4.5) {\begin{tabular}{c}
+                                   \guillemotleft interface\guillemotright\\\textbf{RouteRepository}
+\end{tabular}};
+\node[uml] (cr) at (5.2,-4.5) {\begin{tabular}{c}
+                                     \guillemotleft interface\guillemotright\\\textbf{CoordinatesRepository}
+\end{tabular}};
+\node[uml] (lr) at (10.4,-4.5) {\begin{tabular}{c}
+                                      \guillemotleft interface\guillemotright\\\textbf{LocationRepository}
+\end{tabular}};
+\node[uml] (jr) at (0,-6.5) {\textbf{JpaRouteRepository}};
+\node[uml] (jc) at (5.2,-6.5) {\textbf{JpaCoordinatesRepository}};
+\node[uml] (jl) at (10.4,-6.5) {\textbf{JpaLocationRepository}};
+\node[uml] (op) at (0,1.7) {\textbf{OperationController}};
+\node[uml] (event) at (0,-8.5) {\textbf{DataChanged}};
+\node[uml] (change) at (7,-8.5) {\textbf{ChangeController}};
+\draw[dependency] (rc) -- (rs);
+\draw[dependency] (cc) -- (cs);
+\draw[dependency] (lc) -- (ls);
+\draw[dependency] (rs) -- (rr);
+\draw[dependency] (cs) -- (cr);
+\draw[dependency] (ls) -- (lr);
+\draw[realization] (jr) -- (rr);
+\draw[realization] (jc) -- (cr);
+\draw[realization] (jl) -- (lr);
+\draw[dependency] (op.west) -- ++(-0.6,0) |- (rs.west);
+\draw[dependency] (rs.east) -- node[above,sloped] {validation} (cr.north west);
+\draw[dependency] (rs.east) -- (lr.north west);
+\draw[dependency] (rs.west) -- ++(-0.9,0) |- node[near end,above] {publish} (event.west);
+\draw[dependency] (cs.west) -- ++(-0.3,0) |- (event.north);
+\draw[dependency] (ls.east) -- ++(0.5,0) |- (event.south);
+\draw[dependency] (change) -- node[above] {AFTER\_COMMIT} (event);
+    \end{tikzpicture}
+    \caption{UML-диаграмма основных классов приложения}\label{fig:layers}
+  \end{figure}
+
+  \clearpage
+
+  \subsection{Диаграмма пакетов}
+  На рисунке~\ref{fig:packages} показаны зависимости активных пакетов. Entity-модели описывают отображение таблиц; DTO задают формат пользовательских данных. Конфигурация связывает MVC, сервисы и хранение в Spring-контексте.
+
+  \begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}
+      \node[package] (controller) at (0,0) {\guillemotleft package\guillemotright\\controller};
+      \node[package] (service) at (0,-2.8) {\guillemotleft package\guillemotright\\service};
+      \node[package] (repo) at (0,-5.6) {\guillemotleft package\guillemotright\\repository};
+      \node[package] (routes) at (5.8,0) {\guillemotleft package\guillemotright\\routes};
+      \node[package] (dto) at (5.8,-2.8) {\guillemotleft package\guillemotright\\dto};
+      \node[package] (entity) at (5.8,-5.6) {\guillemotleft package\guillemotright\\entity};
+      \node[package] (config) at (0,2.8) {\guillemotleft package\guillemotright\\config};
+      \draw[dependency] (controller) -- (service);
+      \draw[dependency] (service) -- (repo);
+      \draw[dependency] (controller) -- (routes);
+      \draw[dependency] (controller.east) -- (dto.north west);
+      \draw[dependency] (service) -- (dto);
+      \draw[dependency] (repo.east) -- (dto.south west);
+      \draw[dependency] (repo) -- (entity);
+      \draw[dependency] (service.west) -- ++(-1.2,0) |- ($(entity.south)+(0,-0.7)$) -- (entity.south);
+      \draw[dependency] (config) -- (controller);
+      \draw[dependency] (config.west) -- ++(-1,0) |- (repo.west);
+      \draw[dependency] (config.east) -- ++(1,0) |- (service.east);
+    \end{tikzpicture}
+    \caption{UML-диаграмма пакетов приложения}\label{fig:packages}
+  \end{figure}
+
+  Пакет \texttt{domain} содержит ранее созданные обычные модели Coordinates, Location и Route; в текущем сценарии обработки запросов он не используется. В диаграмме показаны пакеты, участвующие в реализации интерфейса и операций с БД.
+
+
+  \section{Исходный код и запуск}
+  Исходный код размещён в репозитории:
+  \begin{center}
+    \url{https://github.com/Dkanil/information-system-lab}
+  \end{center}
+  Серверные классы находятся в \path{src/main/kotlin}, клиент --- в \path{frontend/src}, юнит-тесты --- в \path{src/test/kotlin}. Миграции расположены в \path{src/main/resources/db/changelog}. Основной файл запуска --- \texttt{Main.kt}.
+
+  Для запуска задаются параметры из таблицы~\ref{tab:env}. Для кафедрального сервера используется JDBC URL \texttt{jdbc:postgresql://pg:5432/studs}, логин и пароль совпадают с учётными данными подключения к серверу. Учётные данные не включаются в исходный код.
+
+    {\small
+  \begin{longtable}{L{4.2cm}L{6.8cm}L{1.8cm}L{2.4cm}}
+    \caption{Переменные окружения}\label{tab:env}\\
+    \toprule Название & Назначение & Required? & Default\\\midrule
+    \endfirsthead
+    \toprule Название & Назначение & Required? & Default\\\midrule
+    \endhead
+    \path{DATABASE_URL} & JDBC URL подключения к PostgreSQL. & yes & ---\\
+    \path{DATABASE_USERNAME} & Имя пользователя БД. & yes & ---\\
+    \path{DATABASE_PASSWORD} & Пароль пользователя БД. & yes & ---\\
+    \texttt{PORT} & Порт HTTP-сервера. & no & 8080\\
+    \bottomrule
+  \end{longtable}
+  }
+
+  Команда \texttt{bash gradlew run} собирает и запускает приложение. Веб-интерфейс открывается по адресу \url{http://localhost:8080}, если порт не переопределён. Команда \texttt{bash gradlew installDist} создаёт запускаемый дистрибутив, содержащий сервер и собранный клиент.
+
+
+  \section{Проверка работы}
+  Для классов сервисов, контроллеров, обработчиков, сущностей с валидацией и репозиториев написаны отдельные классы юнит-тестов. Зависимости мокируются Mockito. В тестах репозиториев EntityManager и запросы также являются моками. Юнит-тесты не запускают Spring-контекст, HTTP-сервер или PostgreSQL.
+
+  Команда запуска --- \texttt{bash gradlew test}. В последнем выполненном запуске прошли все \textbf{95 юнит-тестов}. Они проверяют ограничения полей, ошибки, раздельные create/update, делегирование контроллеров, изменение управляемых сущностей, передачу параметров специальных операций, пагинацию и публикацию событий после успешных действий.
+
+  Дополнительно при ручной проверке приложение запускалось с локальной PostgreSQL. Проверены выполнение миграций, ответы HTTP API и веб-интерфейс. В браузере проверены ошибки на границе координат, создание связанных объектов, изменение маршрута и автоматическое обновление другой открытой вкладки. Отдельно проверена передача Long без потери точности. Подключение к кафедральной БД требует реальных учётных данных пользователя и доступности хоста \texttt{pg}.
+
+  \clearpage
+
+
+  \section{Вывод}
+  В ходе лабораторной работы разработана информационная система управления маршрутами. Реализованы раздельные слои представления, бизнес-логики и хранения: React-интерфейс, Spring MVC-контроллеры, сервисы и EclipseLink-репозитории.
+
+  Проверки пользовательского ввода выполняются до записи, а ограничения варианта обеспечиваются также ORM и PostgreSQL. Вспомогательные объекты можно использовать в нескольких маршрутах; удаление вспомогательного объекта удаляет зависимые маршруты. Специальные операции реализованы функциями БД и вызываются из сервисного слоя. Пагинация, фильтрация и сортировка выполняются на сервере, а SSE обновляет интерфейсы после завершения транзакций.
+
+  Работа проверена юнит-тестами с моками и ручным запуском приложения. Подготовлены UML-диаграммы классов и пакетов, отражающие текущую структуру реализации.
+
+\end{document}
