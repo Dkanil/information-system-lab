@@ -1,6 +1,7 @@
 package domain
 
 data class Coordinates(
-  val x: Double, // todo: Greater than -558
-  val y: Double // todo: Greater than -844
+  val id: Long,
+  val x: Double,
+  val y: Double
 )

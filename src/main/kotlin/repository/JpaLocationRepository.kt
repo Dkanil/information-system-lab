@@ -9,11 +9,28 @@ import org.springframework.transaction.annotation.Transactional
 
 @Repository
 @Transactional(readOnly = true)
-open class JpaLocationRepository(private val entityManager: EntityManager) : LocationRepository {
+class JpaLocationRepository(private val entityManager: EntityManager) : LocationRepository {
 
-  override fun findAll(offset: Int, limit: Int): List<LocationEntity> = entityManager.createQuery(
-    "SELECT l FROM LocationEntity l ORDER BY l.id", LocationEntity::class.java
-  ).setFirstResult(offset).setMaxResults(limit).resultList
+  override fun findAll(offset: Int, limit: Int, descending: Boolean): List<LocationEntity> {
+    val direction = if (descending) "DESC" else "ASC"
+    return entityManager.createQuery(
+      "SELECT l FROM LocationEntity l ORDER BY l.name $direction, l.id ASC",
+      LocationEntity::class.java
+    ).setFirstResult(offset).setMaxResults(limit).resultList
+  }
+
+  override fun findByNameSubstring(
+    substring: String,
+    offset: Int,
+    limit: Int,
+    descending: Boolean
+  ): List<LocationEntity> {
+    val direction = if (descending) "DESC" else "ASC"
+    return entityManager.createQuery(
+      "SELECT l FROM LocationEntity l WHERE LOCATE(LOWER(:name), LOWER(COALESCE(l.name, ''))) > 0 ORDER BY l.name $direction, l.id ASC",
+      LocationEntity::class.java
+    ).setParameter("name", substring).setFirstResult(offset).setMaxResults(limit).resultList
+  }
 
   override fun findById(id: Long): LocationEntity? = entityManager.find(LocationEntity::class.java, id)
 

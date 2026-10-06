@@ -5,7 +5,9 @@ import entity.LocationEntity
 
 interface LocationRepository {
 
-  fun findAll(offset: Int, limit: Int): List<LocationEntity>
+  fun findAll(offset: Int, limit: Int, descending: Boolean = false): List<LocationEntity>
+
+  fun findByNameSubstring(substring: String, offset: Int, limit: Int, descending: Boolean): List<LocationEntity>
 
   fun findById(id: Long): LocationEntity?
 

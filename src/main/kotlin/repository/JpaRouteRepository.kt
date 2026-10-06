@@ -6,15 +6,32 @@ import entity.LocationEntity
 import entity.RouteEntity
 import jakarta.persistence.EntityManager
 import jakarta.persistence.EntityNotFoundException
+import jakarta.persistence.Query
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
 
 @Repository
 @Transactional(readOnly = true)
-open class JpaRouteRepository(private val entityManager: EntityManager) : RouteRepository {
+class JpaRouteRepository(private val entityManager: EntityManager) : RouteRepository {
   override fun findAll(offset: Int, limit: Int): List<RouteEntity> = entityManager.createQuery(
     "SELECT r FROM RouteEntity r ORDER BY r.id", RouteEntity::class.java
   ).setFirstResult(offset).setMaxResults(limit).resultList
+
+  override fun search(
+    filter: RouteFilter, sort: RouteTableSort, descending: Boolean, offset: Int, limit: Int
+  ): List<RouteEntity> {
+    val direction = if (descending) "DESC" else "ASC"
+    return entityManager.createQuery(
+      """SELECT r FROM RouteEntity r
+         WHERE LOCATE(LOWER(:name), LOWER(r.name)) > 0
+           AND LOCATE(LOWER(:fromName), LOWER(COALESCE(r.from.name, ''))) > 0
+           AND LOCATE(LOWER(:toName), LOWER(COALESCE(r.to.name, ''))) > 0
+         ORDER BY ${sort.path} $direction, r.id ASC""", RouteEntity::class.java
+    ).setParameter("name", filter.name)
+      .setParameter("fromName", filter.fromName)
+      .setParameter("toName", filter.toName)
+      .setFirstResult(offset).setMaxResults(limit).resultList
+  }
 
   override fun findById(id: Int): RouteEntity? = entityManager.find(RouteEntity::class.java, id)
 
@@ -68,25 +85,41 @@ open class JpaRouteRepository(private val entityManager: EntityManager) : RouteR
   }
 
   override fun findByNameSubstring(substring: String, offset: Int, limit: Int): List<RouteEntity> =
-    queryRoutes("SELECT * FROM get_routes_by_name_substring(?1, ?2, ?3)", substring, offset, limit)
+    entityManager.createNativeQuery("SELECT * FROM get_routes_by_name_substring(?1, ?2, ?3)", RouteEntity::class.java)
+      .setParameter(1, substring)
+      .setParameter(2, offset)
+      .setParameter(3, limit)
+      .routes()
 
   override fun findByRatingGreaterThan(rating: Double, offset: Int, limit: Int): List<RouteEntity> {
-    return queryRoutes("SELECT * FROM get_routes_by_rating_greater(?1, ?2, ?3)", rating, offset, limit)
+    return entityManager.createNativeQuery("SELECT * FROM get_routes_by_rating_greater(?1, ?2, ?3)", RouteEntity::class.java)
+      .setParameter(1, rating)
+      .setParameter(2, offset)
+      .setParameter(3, limit)
+      .routes()
   }
 
   override fun findExtremeBetweenLocations(fromId: Long, toId: Long, shortest: Boolean): RouteEntity? {
-    return queryRoutes(
-      "SELECT * FROM get_extreme_route_between_locations(?1, ?2, ?3)", fromId, toId, shortest
-    ).firstOrNull()
+    return entityManager.createNativeQuery(
+      "SELECT * FROM get_extreme_route_between_locations(?1, ?2, ?3)", RouteEntity::class.java
+    ).setParameter(1, fromId)
+      .setParameter(2, toId)
+      .setParameter(3, shortest)
+      .routes().firstOrNull()
   }
 
   override fun findBetweenLocationsSorted(
     fromId: Long, toId: Long, sortField: RouteSortField, offset: Int, limit: Int
   ): List<RouteEntity> {
-    return queryRoutes(
+    return entityManager.createNativeQuery(
       "SELECT * FROM get_routes_between_locations_sorted(?1, ?2, ?3, ?4, ?5)",
-      fromId, toId, sortField.columnName, offset, limit
-    )
+      RouteEntity::class.java
+    ).setParameter(1, fromId)
+      .setParameter(2, toId)
+      .setParameter(3, sortField.columnName)
+      .setParameter(4, offset)
+      .setParameter(5, limit)
+      .routes()
   }
 
   private fun findCoordinatesById(id: Long): CoordinatesEntity =
@@ -109,9 +142,5 @@ open class JpaRouteRepository(private val entityManager: EntityManager) : RouteR
     rating = data.rating
   }
 
-  private fun queryRoutes(sql: String, vararg parameters: Any): List<RouteEntity> {
-    val query = entityManager.createNativeQuery(sql, RouteEntity::class.java)
-    parameters.forEachIndexed { index, parameter -> query.setParameter(index + 1, parameter) }
-    return query.resultList.map { RouteEntity::class.java.cast(it) }
-  }
+  private fun Query.routes(): List<RouteEntity> = resultList.map { RouteEntity::class.java.cast(it) }
 }

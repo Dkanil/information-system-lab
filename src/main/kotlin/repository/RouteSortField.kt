@@ -1,6 +1,6 @@
 package repository
 
-enum class RouteSortField(val columnName: String) { // todo remove?
+enum class RouteSortField(val columnName: String) {
   ID("id"),
   NAME("name"),
   COORDINATES("coordinates_id"),

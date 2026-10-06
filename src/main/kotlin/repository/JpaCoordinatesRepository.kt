@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional
 
 @Repository
 @Transactional(readOnly = true)
-open class JpaCoordinatesRepository(private val entityManager: EntityManager) : CoordinatesRepository {
+class JpaCoordinatesRepository(private val entityManager: EntityManager) : CoordinatesRepository {
 
   override fun findAll(offset: Int, limit: Int): List<CoordinatesEntity> = entityManager.createQuery(
     "SELECT c FROM CoordinatesEntity c ORDER BY c.id", CoordinatesEntity::class.java

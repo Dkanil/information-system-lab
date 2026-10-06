@@ -7,6 +7,8 @@ interface RouteRepository {
 
   fun findAll(offset: Int, limit: Int): List<RouteEntity>
 
+  fun search(filter: RouteFilter, sort: RouteTableSort, descending: Boolean, offset: Int, limit: Int): List<RouteEntity>
+
   fun findById(id: Int): RouteEntity?
 
   fun create(data: RouteDto): Long

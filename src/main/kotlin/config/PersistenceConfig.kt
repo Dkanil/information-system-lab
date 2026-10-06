@@ -26,7 +26,7 @@ class PersistenceConfig {
   @Bean
   fun dataSource(environment: Environment): DataSource = DriverManagerDataSource().apply {
     setDriverClassName("org.postgresql.Driver")
-    url = environment.getProperty("database.url", "jdbc:postgresql://pg:5432/studs")
+    url = environment.getRequiredProperty("database.url")
     username = environment.getRequiredProperty("database.username")
     password = environment.getRequiredProperty("database.password")
   }
