@@ -51,6 +51,10 @@ application {
   mainClass.set("org.example.MainKt")
 }
 
+tasks.withType<Jar>().configureEach {
+  exclude("static/**")
+}
+
 tasks.shadowJar {
   mergeServiceFiles()
   append("META-INF/spring.handlers")
@@ -70,25 +74,4 @@ tasks.shadowJar {
 
 tasks.assemble {
   dependsOn(tasks.shadowJar)
-}
-
-val frontendInstall by tasks.registering(Exec::class) {
-  workingDir("frontend")
-  commandLine("npm", "ci")
-  inputs.files("frontend/package.json", "frontend/package-lock.json")
-  outputs.dir("frontend/node_modules")
-}
-
-val frontendBuild by tasks.registering(Exec::class) {
-  dependsOn(frontendInstall)
-  workingDir("frontend")
-  commandLine("npm", "run", "build")
-  inputs.dir("frontend/src")
-  inputs.files("frontend/index.html", "frontend/vite.config.js", "frontend/package-lock.json")
-  outputs.dir("frontend/dist")
-}
-
-tasks.processResources {
-  dependsOn(frontendBuild)
-  from("frontend/dist") { into("static") }
 }

@@ -78,3 +78,39 @@ public class Location {
 - Платформа Spring. Сходства и отличия с Java EE.
 - Spring Boot.
 - Spring Data.
+
+## Build and run
+
+Build the backend fat JAR (JDK 17 is required):
+
+```bash
+./gradlew build
+```
+
+After setting the environment variables below, run:
+
+```bash
+java -jar build/libs/lab-1.0-all.jar
+```
+
+The JAR includes backend runtime dependencies and Liquibase migrations. The target machine needs Java 17 or newer and access to PostgreSQL.
+
+Run the React frontend separately (Node.js 22.12+ and npm are required):
+
+```bash
+cd frontend
+npm ci
+FRONTEND_PORT=5173 BACKEND_PORT=8080 npm run dev
+```
+
+Open `http://localhost:5173`. Vite can also read these variables from `frontend/.env`.
+
+## Environment variables
+
+| Name                | Description                                    | required? | default |
+|---------------------|------------------------------------------------|-----------|---------|
+| `DATABASE_URL`      | JDBC URL for connection to PostgreSQL database | yes       |         |
+| `DATABASE_USERNAME` | Database username                              | yes       |         |
+| `DATABASE_PASSWORD` | Database password                              | yes       |         |
+| `BACKEND_PORT`      | Backend HTTP port                              | no        | `8080`  |
+| `FRONTEND_PORT`     | Local frontend HTTP port                       | no        | `5173`  |
