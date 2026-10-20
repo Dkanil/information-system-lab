@@ -1,0 +1,28 @@
+@startuml
+skinparam dpi 200
+package "frontend (React)" as frontend
+package routes
+package controller
+package service
+package dto
+package domain
+package repository
+package entity
+package config
+package "PostgreSQL functions and tables" as database
+frontend --> controller : HTTP / SSE
+controller --> routes : path constants
+controller --> service
+controller --> dto
+controller --> domain : responses
+service --> dto
+service --> domain : maps read results
+service --> entity : reads persisted fields
+service --> repository
+repository --> dto
+repository --> entity
+repository --> database : EclipseLink / SQL function calls
+config ..> controller
+config ..> service
+config ..> repository
+@enduml
