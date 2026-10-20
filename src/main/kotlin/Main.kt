@@ -21,7 +21,7 @@ fun main() {
   val dispatcher = Tomcat.addServlet(context, "dispatcher", DispatcherServlet(spring))
   dispatcher.loadOnStartup = 1
   dispatcher.isAsyncSupported = true
-  context.addServletMappingDecoded("/", "dispatcher", false)
+  context.addServletMapping("/", "dispatcher")
   Runtime.getRuntime().addShutdownHook(Thread { tomcat.stop(); tomcat.destroy() })
   tomcat.start()
   check(context.state.isAvailable && spring.isActive) { "Application startup failed" }
