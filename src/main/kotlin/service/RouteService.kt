@@ -4,14 +4,19 @@ import dto.Page
 import dto.RouteDto
 import domain.Route
 import domain.ActionResult
+import domain.ErrorType
 import domain.ErrorResult
 import domain.SuccessResult
-import jakarta.persistence.EntityNotFoundException
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
-import repository.*
+import repository.CoordinatesRepository
+import repository.LocationRepository
+import repository.RouteFilter
+import repository.RouteRepository
+import repository.RouteSortField
+import repository.RouteTableSort
 
 @Service
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -33,9 +38,11 @@ class RouteService(
     return SuccessResult(Page(items.take(limit).map { it.toDomain() }, offset, limit, items.size > limit))
   }
 
-  fun findById(id: Int): ActionResult<Route> = SuccessResult(
-    repository.findById(id)?.toDomain() ?: throw EntityNotFoundException("Route with id=$id not found")
-  )
+  fun findById(id: Int): ActionResult<Route> {
+    val entity = repository.findById(id)
+      ?: return ErrorResult(listOf("Route with id=$id not found"), ErrorType.NOT_FOUND)
+    return SuccessResult(entity.toDomain())
+  }
 
   @Transactional
   fun create(data: RouteDto): ActionResult<Long> {
@@ -100,9 +107,9 @@ class RouteService(
       errors.add("Distance must be greater than 1 or empty")
     }
     if (!(data.rating > 0)) errors.add("Rating must be greater than 0")
-    if (errors.isNotEmpty()) return ErrorResult(errors)
+    if (errors.isNotEmpty()) return ErrorResult(errors, ErrorType.VALIDATION)
     if (coordinates.findById(data.coordinatesId) == null) {
-      return ErrorResult(listOf("Coordinates with id=${data.coordinatesId} not found"))
+      return ErrorResult(listOf("Coordinates with id=${data.coordinatesId} not found"), ErrorType.VALIDATION)
     }
     return validateLocations(data.fromId, data.toId)
   }
@@ -111,6 +118,6 @@ class RouteService(
     val errors = mutableListOf<String>()
     if (locations.findById(fromId) == null) errors.add("Location with id=$fromId not found")
     if (locations.findById(toId) == null) errors.add("Location with id=$toId not found")
-    return if (errors.isEmpty()) null else ErrorResult(errors)
+    return if (errors.isEmpty()) null else ErrorResult(errors, ErrorType.VALIDATION)
   }
 }

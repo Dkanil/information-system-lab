@@ -4,9 +4,9 @@ import dto.CoordinatesDto
 import dto.Page
 import domain.Coordinates
 import domain.ActionResult
+import domain.ErrorType
 import domain.ErrorResult
 import domain.SuccessResult
-import jakarta.persistence.EntityNotFoundException
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -21,9 +21,11 @@ class CoordinatesService(private val repository: CoordinatesRepository, private 
     return SuccessResult(Page(items.take(limit).map { it.toDomain() }, offset, limit, items.size > limit))
   }
 
-  fun findById(id: Long): ActionResult<Coordinates> = SuccessResult(
-    repository.findById(id)?.toDomain() ?: throw EntityNotFoundException("Coordinates with id=$id not found")
-  )
+  fun findById(id: Long): ActionResult<Coordinates> {
+    val entity = repository.findById(id)
+      ?: return ErrorResult(listOf("Coordinates with id=$id not found"), ErrorType.NOT_FOUND)
+    return SuccessResult(entity.toDomain())
+  }
 
   @Transactional
   fun create(data: CoordinatesDto): ActionResult<Long> {
@@ -52,6 +54,6 @@ class CoordinatesService(private val repository: CoordinatesRepository, private 
     val errors = mutableListOf<String>()
     if (!(data.x > -558)) errors.add("X must be greater than -558")
     if (!(data.y > -844)) errors.add("Y must be greater than -844")
-    return if (errors.isEmpty()) null else ErrorResult(errors)
+    return if (errors.isEmpty()) null else ErrorResult(errors, ErrorType.VALIDATION)
   }
 }

@@ -7,5 +7,16 @@ data class SuccessResult<out T>(
 ) : ActionResult<T>
 
 data class ErrorResult(
-  val errorMessages: List<String>
+  val errorMessages: List<String>,
+  val type: ErrorType
 ) : ActionResult<Nothing>
+
+enum class ErrorType {
+  VALIDATION,
+  UNAUTHORIZED,
+  FORBIDDEN,
+  NOT_FOUND,
+  CONFLICT,
+  INTERNAL,
+  UNAVAILABLE
+}

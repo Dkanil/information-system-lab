@@ -3,26 +3,34 @@ package controller
 import com.fasterxml.jackson.databind.JsonMappingException
 import jakarta.persistence.EntityNotFoundException
 import org.springframework.dao.DataIntegrityViolationException
-import org.springframework.core.NestedRuntimeException
+import org.springframework.dao.DataAccessResourceFailureException
+import org.springframework.dao.ConcurrencyFailureException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
-import org.springframework.orm.jpa.JpaSystemException
-import org.springframework.transaction.TransactionSystemException
+import org.springframework.transaction.CannotCreateTransactionException
+import org.springframework.web.ErrorResponse
 import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 import org.springframework.web.server.ResponseStatusException
 import java.sql.SQLException
+import java.util.logging.Level
+import java.util.logging.Logger
 
 data class ApiError(val message: String, val errors: Map<String, String> = emptyMap())
 
 @RestControllerAdvice
 class ApiExceptionHandler {
+  private val logger = Logger.getLogger(ApiExceptionHandler::class.java.name)
+
   @ExceptionHandler(ResponseStatusException::class)
-  fun actionError(error: ResponseStatusException) = ResponseEntity.status(error.statusCode)
-    .body(ApiError(error.reason ?: "Invalid input"))
+  fun actionError(error: ResponseStatusException): ResponseEntity<ApiError> {
+    if (error.statusCode.is5xxServerError) return serverError(error.statusCode, error)
+    return ResponseEntity.status(error.statusCode).headers(error.headers)
+      .body(ApiError(error.reason ?: error.body.title ?: "Request failed"))
+  }
 
   @ExceptionHandler(EntityNotFoundException::class)
   fun notFound(error: EntityNotFoundException) =
@@ -48,13 +56,29 @@ class ApiExceptionHandler {
   fun conflict() = ResponseEntity.status(HttpStatus.CONFLICT)
     .body(ApiError("The data conflicts with database constraints. Refresh the data and check related objects."))
 
-  @ExceptionHandler(TransactionSystemException::class, JpaSystemException::class)
-  fun persistenceFailure(error: NestedRuntimeException): ResponseEntity<ApiError> {
-    val cause = error.mostSpecificCause
-    if (cause is SQLException && cause.sqlState?.startsWith("23") == true) return conflict()
-    throw error
+  @ExceptionHandler(Exception::class)
+  fun unexpected(error: Exception): ResponseEntity<ApiError> {
+    val causes = generateSequence<Throwable>(error) { it.cause }.toList()
+    if (causes.any {
+        it is DataAccessResourceFailureException || it is CannotCreateTransactionException ||
+          (it is SQLException && (it.sqlState?.startsWith("08") == true || it.sqlState in listOf("57P01", "57P02", "57P03", "53300")))
+      }) return serverError(HttpStatus.SERVICE_UNAVAILABLE, error)
+    if (causes.any { it is SQLException && it.sqlState?.startsWith("23") == true }) return conflict()
+    if (causes.any { it is ConcurrencyFailureException || (it is SQLException && it.sqlState?.startsWith("40") == true) }) {
+      return ResponseEntity.status(HttpStatus.CONFLICT)
+        .body(ApiError("The data was changed concurrently. Refresh the data and retry the operation."))
+    }
+    if (error is ErrorResponse) {
+      if (error.statusCode.is5xxServerError) return serverError(error.statusCode, error)
+      return ResponseEntity.status(error.statusCode).headers(error.headers)
+        .body(ApiError(error.body.detail ?: error.body.title ?: "Request failed"))
+    }
+    return serverError(HttpStatus.INTERNAL_SERVER_ERROR, error)
   }
 
-  @ExceptionHandler(IllegalArgumentException::class)
-  fun invalid(error: IllegalArgumentException) = ResponseEntity.badRequest().body(ApiError(error.message ?: "Invalid input"))
+  private fun serverError(status: org.springframework.http.HttpStatusCode, error: Exception): ResponseEntity<ApiError> {
+    logger.log(Level.SEVERE, "Request failed with HTTP ${status.value()}", error)
+    val message = if (status == HttpStatus.SERVICE_UNAVAILABLE) "Service temporarily unavailable" else "Internal server error"
+    return ResponseEntity.status(status).body(ApiError(message))
+  }
 }

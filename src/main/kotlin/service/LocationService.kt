@@ -4,9 +4,9 @@ import dto.LocationDto
 import dto.Page
 import domain.Location
 import domain.ActionResult
+import domain.ErrorType
 import domain.ErrorResult
 import domain.SuccessResult
-import jakarta.persistence.EntityNotFoundException
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -27,9 +27,11 @@ class LocationService(private val repository: LocationRepository, private val ev
     return SuccessResult(Page(items.take(limit).map { it.toDomain() }, offset, limit, items.size > limit))
   }
 
-  fun findById(id: Long): ActionResult<Location> = SuccessResult(
-    repository.findById(id)?.toDomain() ?: throw EntityNotFoundException("Location with id=$id not found")
-  )
+  fun findById(id: Long): ActionResult<Location> {
+    val entity = repository.findById(id)
+      ?: return ErrorResult(listOf("Location with id=$id not found"), ErrorType.NOT_FOUND)
+    return SuccessResult(entity.toDomain())
+  }
 
   @Transactional
   fun create(data: LocationDto): ActionResult<Long> {
@@ -56,7 +58,7 @@ class LocationService(private val repository: LocationRepository, private val ev
 
   private fun validate(data: LocationDto): ErrorResult? {
     if (data.name != null && data.name.length > 255) {
-      return ErrorResult(listOf("Name must not exceed 255 characters"))
+      return ErrorResult(listOf("Name must not exceed 255 characters"), ErrorType.VALIDATION)
     }
     return null
   }
