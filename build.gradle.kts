@@ -4,6 +4,7 @@ plugins {
   kotlin("plugin.spring") version "2.3.21"
   id("com.gradleup.shadow") version "9.6.1"
   application
+  jacoco
 }
 
 group = "org.example"
@@ -45,6 +46,47 @@ kotlin {
 
 tasks.test {
   useJUnitPlatform()
+  finalizedBy(tasks.jacocoTestReport)
+}
+
+jacoco {
+  toolVersion = "0.8.15"
+}
+
+val unitCoverageClasses = sourceSets.main.map {
+  it.output.classesDirs.asFileTree.matching {
+    exclude("org/example/MainKt*.class")
+  }
+}
+
+tasks.jacocoTestReport {
+  dependsOn(tasks.test)
+  classDirectories.setFrom(unitCoverageClasses)
+  reports {
+    html.required = true
+    xml.required = true
+  }
+}
+
+tasks.jacocoTestCoverageVerification {
+  dependsOn(tasks.test)
+  classDirectories.setFrom(unitCoverageClasses)
+  violationRules {
+    rule {
+      limit {
+        counter = "LINE"
+        minimum = "1.0".toBigDecimal()
+      }
+      limit {
+        counter = "BRANCH"
+        minimum = "1.0".toBigDecimal()
+      }
+    }
+  }
+}
+
+tasks.check {
+  dependsOn(tasks.jacocoTestCoverageVerification)
 }
 
 application {
