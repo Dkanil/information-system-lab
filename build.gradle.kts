@@ -33,6 +33,7 @@ dependencies {
   implementation("org.jetbrains.kotlin:kotlin-reflect")
   implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.22.3")
   implementation("org.apache.tomcat.embed:tomcat-embed-core:10.1.60")
+  implementation("org.webjars:swagger-ui:5.33.2")
   testImplementation("org.mockito.kotlin:mockito-kotlin:5.4.0")
 
   testImplementation(kotlin("test-junit5"))

@@ -12,10 +12,37 @@ import dto.Page
 import org.mockito.kotlin.*
 import org.springframework.http.converter.HttpMessageConverter
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistration
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry
+import org.springframework.web.servlet.config.annotation.ViewControllerRegistration
+import org.springframework.web.servlet.config.annotation.ViewControllerRegistry
 import kotlin.test.*
 
 class WebConfigTest {
   private val config = WebConfig()
+
+  @Test fun `API documentation and Swagger assets are served from the classpath`() {
+    val registry = mock<ResourceHandlerRegistry>()
+    val documents = mock<ResourceHandlerRegistration>()
+    val assets = mock<ResourceHandlerRegistration>()
+    whenever(registry.addResourceHandler("/docs/**")).thenReturn(documents)
+    whenever(registry.addResourceHandler("/docs/assets/**")).thenReturn(assets)
+
+    config.addResourceHandlers(registry)
+
+    verify(documents).addResourceLocations("classpath:/openapi/")
+    verify(assets).addResourceLocations("classpath:/META-INF/resources/webjars/swagger-ui/5.33.2/")
+  }
+
+  @Test fun `documentation entry redirects to Swagger UI`() {
+    val registry = mock<ViewControllerRegistry>()
+    val registration = mock<ViewControllerRegistration>()
+    whenever(registry.addViewController("/docs")).thenReturn(registration)
+
+    config.addViewControllers(registry)
+
+    verify(registration).setViewName("redirect:/docs/index.html")
+  }
 
   @Test fun `mapper registers long and date serialization and strict numeric input`() {
     val longValue = Long.MAX_VALUE

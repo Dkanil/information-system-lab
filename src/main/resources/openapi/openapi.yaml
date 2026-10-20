@@ -1,0 +1,1221 @@
+openapi: 3.0.4
+info:
+  title: Route Lab API
+  version: '1.0'
+  description: HTTP API for routes, coordinates, locations, and the five database operations. Successful
+    responses contain domain objects, pages, or IDs directly; there is no ActionResult envelope. All Long
+    fields and write-operation IDs are JSON strings; route IDs in returned objects are int32 numbers.
+    Send application/json for create and update. No authentication is configured. Standard HTTP errors
+    also include 405 for unsupported methods and 415 for unsupported request content types.
+servers:
+- url: /
+  description: The backend serving this documentation, including the current forwarded port.
+tags:
+- name: Routes
+  description: Route CRUD, filters, and sorting.
+- name: Coordinates
+  description: Reusable coordinates and route cascade deletion.
+- name: Locations
+  description: Reusable locations, name search, and route cascade deletion.
+- name: Operations
+  description: The five required database operations.
+- name: Events
+  description: Live updates after committed data changes.
+- name: Health
+  description: HTTP application availability.
+paths:
+  /api/coordinates:
+    get:
+      tags:
+      - Coordinates
+      summary: List coordinates
+      description: Return a page ordered by ID. The lookahead row is omitted; hasNext indicates whether
+        another page exists.
+      operationId: listCoordinates
+      parameters:
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoordinatesPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      tags:
+      - Coordinates
+      summary: Create coordinates
+      description: Return the generated ID as a JSON string.
+      operationId: createCoordinates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CoordinatesInput'
+      responses:
+        '201':
+          description: Object created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/coordinates/{id}:
+    parameters:
+    - $ref: '#/components/parameters/AuxiliaryId'
+    get:
+      tags:
+      - Coordinates
+      summary: Get coordinates by ID
+      description: Return the domain object. Routes include complete nested coordinates and locations.
+      operationId: getCoordinates
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Coordinates'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    put:
+      tags:
+      - Coordinates
+      summary: Update coordinates
+      description: Replace editable fields and return the updated ID as a JSON string. The generated ID
+        is preserved.
+      operationId: updateCoordinates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CoordinatesInput'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      tags:
+      - Coordinates
+      summary: Delete coordinates
+      description: Delete the coordinates and all routes referencing it. Other coordinates and locations
+        are preserved. Return the deleted ID as a JSON string.
+      operationId: deleteCoordinates
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/locations:
+    get:
+      tags:
+      - Locations
+      summary: List locations
+      description: Return a page ordered by name, then ID. The lookahead row is omitted; hasNext indicates
+        whether another page exists.
+      operationId: listLocations
+      parameters:
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Descending'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      tags:
+      - Locations
+      summary: Create location
+      description: Return the generated ID as a JSON string.
+      operationId: createLocation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationInput'
+      responses:
+        '201':
+          description: Object created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/locations/{id}:
+    parameters:
+    - $ref: '#/components/parameters/AuxiliaryId'
+    get:
+      tags:
+      - Locations
+      summary: Get location by ID
+      description: Return the domain object. Routes include complete nested coordinates and locations.
+      operationId: getLocation
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    put:
+      tags:
+      - Locations
+      summary: Update location
+      description: Replace editable fields and return the updated ID as a JSON string. The generated ID
+        is preserved.
+      operationId: updateLocation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationInput'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      tags:
+      - Locations
+      summary: Delete location
+      description: Delete the location and all routes referencing it. Other coordinates and locations
+        are preserved. Return the deleted ID as a JSON string.
+      operationId: deleteLocation
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/routes:
+    get:
+      tags:
+      - Routes
+      summary: List routes
+      description: Return a page ordered by ID. The lookahead row is omitted; hasNext indicates whether
+        another page exists.
+      operationId: listRoutes
+      parameters:
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      tags:
+      - Routes
+      summary: Create route
+      description: Return the generated ID as a JSON string. IDs and creation dates are generated by the
+        server. Unknown related IDs are invalid input and return 400.
+      operationId: createRoute
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RouteInput'
+      responses:
+        '201':
+          description: Object created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/routes/{id}:
+    parameters:
+    - $ref: '#/components/parameters/RouteId'
+    get:
+      tags:
+      - Routes
+      summary: Get route by ID
+      description: Return the domain object. Routes include complete nested coordinates and locations.
+      operationId: getRoute
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Route'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    put:
+      tags:
+      - Routes
+      summary: Update route
+      description: Replace editable fields and return the updated ID as a JSON string. Generated fields
+        are preserved. Unknown related IDs return 400.
+      operationId: updateRoute
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RouteInput'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      tags:
+      - Routes
+      summary: Delete route
+      description: Delete only this route; coordinates and locations remain available for reuse. Return
+        the deleted ID as a JSON string.
+      operationId: deleteRoute
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/locations/by-name:
+    get:
+      tags:
+      - Locations
+      summary: Search locations by name
+      description: Case-insensitive literal substring search. Percent and underscore characters are not
+        wildcards. Results are ordered by name, then ID.
+      operationId: searchLocationsByName
+      parameters:
+      - $ref: '#/components/parameters/Substring'
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Descending'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/routes/search:
+    get:
+      tags:
+      - Routes
+      summary: Search and sort routes
+      description: Combine case-insensitive literal substring filters with AND. Empty filters match all
+        values, including empty location names. Sort by the selected column, then ID ascending.
+      operationId: searchRoutes
+      parameters:
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Name'
+      - $ref: '#/components/parameters/FromName'
+      - $ref: '#/components/parameters/ToName'
+      - $ref: '#/components/parameters/TableSort'
+      - $ref: '#/components/parameters/Descending'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/operations/by-name:
+    get:
+      tags:
+      - Operations
+      summary: Find routes containing a name substring
+      description: Execute the database function get_routes_by_name_substring. The substring is literal
+        and case-insensitive. Results are ordered by ID.
+      operationId: findRoutesByName
+      parameters:
+      - $ref: '#/components/parameters/Substring'
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/operations/by-rating:
+    get:
+      tags:
+      - Operations
+      summary: Find routes with a greater rating
+      description: Execute get_routes_by_rating_greater. Only routes with rating strictly greater than
+        the supplied threshold are included; results are ordered by ID.
+      operationId: findRoutesAboveRating
+      parameters:
+      - $ref: '#/components/parameters/Rating'
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      tags:
+      - Operations
+      summary: Delete one route with the specified rating
+      description: Execute delete_route_by_rating. Delete one route whose rating equals the supplied value
+        and return its ID as a JSON string. Referenced coordinates and locations remain available. No
+        match returns 404.
+      operationId: deleteRouteByRating
+      parameters:
+      - $ref: '#/components/parameters/Rating'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/operations/extreme:
+    get:
+      tags:
+      - Operations
+      summary: Find the shortest or longest route between locations
+      description: 'Execute get_extreme_route_between_locations. Locations are directional: fromId and
+        toId are not interchangeable. Routes with null distance are excluded; ties use the smallest ID.
+        Unknown location IDs return 400. When no matching route exists, return HTTP 200 with an empty
+        body and no JSON content type; the response is not JSON null.'
+      operationId: findExtremeRoute
+      parameters:
+      - $ref: '#/components/parameters/FromId'
+      - $ref: '#/components/parameters/ToId'
+      - $ref: '#/components/parameters/Shortest'
+      responses:
+        '200':
+          description: The matching route as JSON, or an empty response body when no route matches.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Route'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/operations/between:
+    get:
+      tags:
+      - Operations
+      summary: Find and sort routes between locations
+      description: Execute get_routes_between_locations_sorted. Match the directed pair of locations and
+        sort ascending by the selected column, then ID, with null values last. Unknown location IDs return
+        400.
+      operationId: findRoutesBetweenLocations
+      parameters:
+      - $ref: '#/components/parameters/FromId'
+      - $ref: '#/components/parameters/ToId'
+      - $ref: '#/components/parameters/OperationSort'
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /health:
+    get:
+      tags:
+      - Health
+      summary: Check that the HTTP application is running
+      description: Return UP when this endpoint is reachable. This endpoint does not probe database availability.
+      operationId: getHealth
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /api/events:
+    get:
+      tags:
+      - Events
+      summary: Subscribe to committed data changes
+      description: 'Keep the connection open to receive server-sent events. ready is sent on subscription;
+        changed is broadcast after a successful transaction commits; heartbeat is sent approximately every
+        25 seconds. Every event has data: refresh. Changes are delivered to all connected clients in this
+        server process. An established stream ends on a connection failure.'
+      operationId: subscribeToChanges
+      responses:
+        '200':
+          description: An ongoing SSE stream, not a finite JSON response.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              example: 'event:ready
+
+                data:refresh
+
+
+                event:changed
+
+                data:refresh
+
+
+                event:heartbeat
+
+                data:refresh
+
+
+                '
+components:
+  parameters:
+    Offset:
+      name: offset
+      in: query
+      description: Number of rows to skip.
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+    Limit:
+      name: limit
+      in: query
+      description: Maximum number of returned items. Lookahead is not included.
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+    Descending:
+      name: descending
+      in: query
+      description: Reverse the selected primary sort direction. ID remains the ascending tie-breaker.
+      required: false
+      schema:
+        type: boolean
+        default: false
+    Substring:
+      name: substring
+      in: query
+      description: Case-insensitive literal substring. An empty string matches every name.
+      required: true
+      schema:
+        type: string
+        example: Route
+    Name:
+      name: name
+      in: query
+      description: Route name substring.
+      required: false
+      schema:
+        type: string
+        default: ''
+    FromName:
+      name: fromName
+      in: query
+      description: Origin location name substring.
+      required: false
+      schema:
+        type: string
+        default: ''
+    ToName:
+      name: toName
+      in: query
+      description: Destination location name substring.
+      required: false
+      schema:
+        type: string
+        default: ''
+    TableSort:
+      name: sort
+      in: query
+      description: Column to sort by in the route table.
+      required: false
+      schema:
+        type: string
+        enum:
+        - ID
+        - NAME
+        - FROM_NAME
+        - TO_NAME
+        default: ID
+    OperationSort:
+      name: sort
+      in: query
+      description: Column to sort ascending in the between-locations database function.
+      required: true
+      schema:
+        type: string
+        enum:
+        - ID
+        - NAME
+        - COORDINATES
+        - CREATION_DATE
+        - FROM
+        - TO
+        - DISTANCE
+        - RATING
+    Rating:
+      name: rating
+      in: query
+      description: Exact rating for deletion or exclusive lower threshold for the GET operation.
+      required: true
+      schema:
+        type: number
+        format: double
+        example: 5.0
+    FromId:
+      name: fromId
+      in: query
+      description: Existing origin location ID, represented as decimal text.
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+    ToId:
+      name: toId
+      in: query
+      description: Existing destination location ID, represented as decimal text.
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+    Shortest:
+      name: shortest
+      in: query
+      description: true selects the shortest route; false selects the longest.
+      required: true
+      schema:
+        type: boolean
+        example: true
+    AuxiliaryId:
+      name: id
+      in: path
+      required: true
+      description: Coordinates or location ID as decimal text.
+      schema:
+        $ref: '#/components/schemas/Id'
+    RouteId:
+      name: id
+      in: path
+      required: true
+      description: Route ID (signed 32-bit integer).
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        example: 7
+  schemas:
+    Id:
+      type: string
+      pattern: ^[1-9][0-9]*$
+      description: 'Positive signed 64-bit ID serialized as a JSON string, including write responses for
+        routes. Maximum value: 9223372036854775807.'
+      example: '7'
+    LongValue:
+      type: string
+      pattern: ^-?(0|[1-9][0-9]*)$
+      description: 'Signed 64-bit integer serialized as a JSON string to preserve JavaScript precision.
+        Range: -9223372036854775808 through 9223372036854775807.'
+      example: '-9223372036854775808'
+    LongInput:
+      description: A signed 64-bit integer. Decimal strings are recommended to preserve exact values in
+        JavaScript; integer JSON numbers are also accepted.
+      oneOf:
+      - $ref: '#/components/schemas/LongValue'
+      - type: integer
+        format: int64
+        minimum: -9223372036854775808
+        maximum: 9223372036854775807
+      example: '1'
+    IdInput:
+      description: An existing positive signed 64-bit ID. Use a decimal string for exact JavaScript values.
+      oneOf:
+      - $ref: '#/components/schemas/Id'
+      - type: integer
+        format: int64
+        minimum: 1
+        maximum: 9223372036854775807
+      example: '1'
+    CoordinatesInput:
+      type: object
+      additionalProperties: false
+      required:
+      - x
+      - y
+      properties:
+        x:
+          type: number
+          format: double
+          minimum: -558
+          exclusiveMinimum: true
+          example: 1.5
+        y:
+          type: number
+          format: double
+          minimum: -844
+          exclusiveMinimum: true
+          example: 2.5
+    LocationInput:
+      type: object
+      additionalProperties: false
+      required:
+      - x
+      - y
+      - z
+      properties:
+        x:
+          $ref: '#/components/schemas/LongInput'
+        y:
+          type: number
+          format: float
+          example: 2.5
+        z:
+          $ref: '#/components/schemas/LongInput'
+        name:
+          type: string
+          maxLength: 255
+          nullable: true
+          example: Location
+    RouteInput:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - coordinatesId
+      - fromId
+      - toId
+      - rating
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Route
+        coordinatesId:
+          $ref: '#/components/schemas/IdInput'
+        fromId:
+          $ref: '#/components/schemas/IdInput'
+        toId:
+          $ref: '#/components/schemas/IdInput'
+        distance:
+          type: number
+          format: double
+          minimum: 1
+          exclusiveMinimum: true
+          nullable: true
+          example: 12.5
+        rating:
+          type: number
+          format: double
+          minimum: 0
+          exclusiveMinimum: true
+          example: 5.0
+    Coordinates:
+      type: object
+      required:
+      - id
+      - x
+      - y
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        x:
+          type: number
+          format: double
+          minimum: -558
+          exclusiveMinimum: true
+        y:
+          type: number
+          format: double
+          minimum: -844
+          exclusiveMinimum: true
+      example:
+        id: '1'
+        x: 1.5
+        y: 2.5
+    Location:
+      type: object
+      required:
+      - id
+      - x
+      - y
+      - z
+      - name
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        x:
+          $ref: '#/components/schemas/LongValue'
+        y:
+          type: number
+          format: float
+        z:
+          $ref: '#/components/schemas/LongValue'
+        name:
+          type: string
+          maxLength: 255
+          nullable: true
+      example:
+        id: '1'
+        x: '10'
+        y: 2.5
+        z: '20'
+        name: Origin
+    Route:
+      type: object
+      required:
+      - id
+      - name
+      - coordinates
+      - creationDate
+      - from
+      - to
+      - distance
+      - rating
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+          readOnly: true
+          example: 7
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        coordinates:
+          $ref: '#/components/schemas/Coordinates'
+        creationDate:
+          type: string
+          format: date
+          readOnly: true
+          example: '2026-10-20'
+        from:
+          $ref: '#/components/schemas/Location'
+        to:
+          $ref: '#/components/schemas/Location'
+        distance:
+          type: number
+          format: double
+          minimum: 1
+          exclusiveMinimum: true
+          nullable: true
+        rating:
+          type: number
+          format: double
+          minimum: 0
+          exclusiveMinimum: true
+      example:
+        id: 7
+        name: Route
+        coordinates:
+          id: '1'
+          x: 1.5
+          y: 2.5
+        creationDate: '2026-10-20'
+        from:
+          id: '1'
+          x: '10'
+          y: 2.5
+          z: '20'
+          name: Origin
+        to:
+          id: '2'
+          x: '30'
+          y: 3.5
+          z: '40'
+          name: Destination
+        distance: 12.5
+        rating: 5.0
+    ApiError:
+      type: object
+      required:
+      - message
+      - errors
+      properties:
+        message:
+          type: string
+          description: Human-readable message. Multiple validation messages are joined with a semicolon.
+        errors:
+          type: object
+          additionalProperties:
+            type: string
+          description: Field details for JSON parsing and query parameter errors; otherwise an empty object.
+      example:
+        message: Invalid parameter
+        errors:
+          sort: Invalid value for sort
+    Health:
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          type: string
+          enum:
+          - UP
+      example:
+        status: UP
+    CoordinatesPage:
+      type: object
+      required:
+      - items
+      - offset
+      - limit
+      - hasNext
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Coordinates'
+        offset:
+          type: integer
+          format: int32
+          minimum: 0
+        limit:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+        hasNext:
+          type: boolean
+      example:
+        items:
+        - id: '1'
+          x: 1.5
+          y: 2.5
+        offset: 0
+        limit: 20
+        hasNext: false
+    LocationPage:
+      type: object
+      required:
+      - items
+      - offset
+      - limit
+      - hasNext
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Location'
+        offset:
+          type: integer
+          format: int32
+          minimum: 0
+        limit:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+        hasNext:
+          type: boolean
+      example:
+        items:
+        - id: '1'
+          x: '10'
+          y: 2.5
+          z: '20'
+          name: Origin
+        offset: 0
+        limit: 20
+        hasNext: false
+    RoutePage:
+      type: object
+      required:
+      - items
+      - offset
+      - limit
+      - hasNext
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Route'
+        offset:
+          type: integer
+          format: int32
+          minimum: 0
+        limit:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+        hasNext:
+          type: boolean
+      example:
+        items:
+        - id: 7
+          name: Route
+          coordinates:
+            id: '1'
+            x: 1.5
+            y: 2.5
+          creationDate: '2026-10-20'
+          from:
+            id: '1'
+            x: '10'
+            y: 2.5
+            z: '20'
+            name: Origin
+          to:
+            id: '2'
+            x: '30'
+            y: 3.5
+            z: '40'
+            name: Destination
+          distance: 12.5
+          rating: 5.0
+        offset: 0
+        limit: 20
+        hasNext: false
+  responses:
+    BadRequest:
+      description: Invalid input, query parameter, JSON body, or relationship ID.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            message: Offset must not be negative
+            errors: {}
+    NotFound:
+      description: The requested object or a route with the specified rating does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            message: Route with id=7 not found
+            errors: {}
+    Conflict:
+      description: Database constraint violation or concurrent modification. Refresh the data before retrying.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            message: The data was changed concurrently. Refresh the data and retry the operation.
+            errors: {}
+    UnsupportedMediaType:
+      description: The request body has an unsupported content type. Send application/json.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            message: Content-Type 'text/plain' is not supported.
+            errors: {}
+    InternalServerError:
+      description: Unexpected server error. Details are recorded only in server logs.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            message: Internal server error
+            errors: {}
+    ServiceUnavailable:
+      description: A database connection or required database resource is unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            message: Service temporarily unavailable
+            errors: {}
