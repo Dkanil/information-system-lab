@@ -1,28 +1,53 @@
 @startuml
 skinparam dpi 200
-package "frontend (React)" as frontend
-package routes
-package controller
-package service
-package dto
-package domain
-package repository
-package entity
-package config
-package "PostgreSQL functions and tables" as database
-frontend --> controller : HTTP / SSE
-controller --> routes : path constants
-controller --> service
-controller --> dto
-controller --> domain : responses
-service --> dto
-service --> domain : maps read results
-service --> entity : reads persisted fields
-service --> repository
-repository --> dto
-repository --> entity
-repository --> database : EclipseLink / SQL function calls
-config ..> controller
-config ..> service
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontSize 15
+skinparam nodesep 35
+skinparam ranksep 35
+
+component "React + Vite\nFRONTEND_PORT" as frontend
+frame "Backend JAR: BACKEND_PORT" {
+  package "org.example"
+  package config
+  package controller
+  package routes
+  package service
+  package repository
+  package dto
+  package domain
+  package entity
+  artifact "OpenAPI YAML\nSwagger UI" as documentation
+}
+database "PostgreSQL" as database
+
+frontend .down.> controller : HTTP / SSE
+"org.example" .down.> config
+config .down.> controller
 config ..> repository
+config ..> entity
+config ..> documentation : /docs
+controller .down.> service
+controller .right.> routes
+controller ..> dto
+controller ..> domain
+controller ..> repository : filters / sort enums
+service .down.> repository
+service ..> dto
+service ..> domain
+service ..> entity
+repository ..> dto
+repository ..> entity
+repository .down.> database : EclipseLink / SQL functions
+config ..> database : DataSource / Liquibase
+
+dto -[hidden]right- domain
+domain -[hidden]right- entity
+
+legend bottom left
+  config scans controller, service, repository and ORM entities.
+  service publishes DataChanged through Spring events.
+  controller listens AFTER_COMMIT and sends SSE to frontend clients.
+  dto contains input DTOs and Page; domain contains response models and ActionResult.
+endlegend
 @enduml

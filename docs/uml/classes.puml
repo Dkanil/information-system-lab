@@ -1,84 +1,115 @@
 @startuml
-skinparam classAttributeIconSize 0
 skinparam dpi 200
-class RouteEntity {
-  id: Int?
-  name: String
-  creationDate: LocalDate?
-  distance: Double?
-  rating: Double
-}
-class CoordinatesEntity {
-  id: Long?
-  x: Double
-  y: Double
-}
-class LocationEntity {
-  id: Long?
-  x: Long
-  y: Float
-  z: Long
-  name: String?
-}
-RouteEntity "0..*" --> "1" CoordinatesEntity : coordinates
-RouteEntity "0..*" --> "1" LocationEntity : from
-RouteEntity "0..*" --> "1" LocationEntity : to
-class RouteDto
-class CoordinatesDto
-class LocationDto
-package domain {
-  class Route
-  class Coordinates
-  class Location
-}
-Route --> Coordinates : coordinates
-Route --> Location : from / to
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontSize 15
+skinparam nodesep 22
+skinparam ranksep 35
+hide empty members
+hide circle
+
 class RouteController
+class OperationController
 class CoordinatesController
 class LocationController
-class OperationController
-class ChangeController
+class HealthController {
+  +health(): Map<String, String>
+}
+class ChangeController {
+  +subscribe(): SseEmitter
+  +changed(): Unit
+  +heartbeat(): Unit
+}
+class ApiExceptionHandler <<RestControllerAdvice>>
+class ApiError <<data>> {
+  +message: String
+  +errors: Map<String, String>
+}
+
 class RouteService
 class CoordinatesService
 class LocationService
+class DataChanged <<object>>
+interface ApplicationEventPublisher <<Spring>>
+
 interface RouteRepository
 interface CoordinatesRepository
 interface LocationRepository
 class JpaRouteRepository
 class JpaCoordinatesRepository
 class JpaLocationRepository
-class DataChanged
+interface EntityManager <<JPA>>
+
+interface "ActionResult<out T>" as ActionResult <<sealed>>
+class "SuccessResult<out T>" as SuccessResult <<data>> {
+  +successResult: T
+}
+class ErrorResult <<data>> {
+  +errorMessages: List<String>
+  +type: ErrorType
+}
+enum ErrorType {
+  VALIDATION
+  UNAUTHORIZED
+  FORBIDDEN
+  NOT_FOUND
+  CONFLICT
+  INTERNAL
+  UNAVAILABLE
+}
+
 RouteController -down-> RouteService
 OperationController -down-> RouteService
 CoordinatesController -down-> CoordinatesService
 LocationController -down-> LocationService
-RouteService --> RouteDto
-CoordinatesService --> CoordinatesDto
-LocationService --> LocationDto
-RouteService ..> Route : returns
-CoordinatesService ..> Coordinates : returns
-LocationService ..> Location : returns
-RouteController ..> Route : response
-OperationController ..> Route : response
-CoordinatesController ..> Coordinates : response
-LocationController ..> Location : response
+
 RouteService -down-> RouteRepository
 RouteService --> CoordinatesRepository
 RouteService --> LocationRepository
 CoordinatesService -down-> CoordinatesRepository
 LocationService -down-> LocationRepository
-RouteService ..> DataChanged : publishes
-CoordinatesService ..> DataChanged : publishes
-LocationService ..> DataChanged : publishes
-ChangeController ..> DataChanged : AFTER_COMMIT
+
 JpaRouteRepository .up.|> RouteRepository
 JpaCoordinatesRepository .up.|> CoordinatesRepository
 JpaLocationRepository .up.|> LocationRepository
-JpaRouteRepository -down-> RouteEntity
-JpaCoordinatesRepository -down-> CoordinatesEntity
-JpaLocationRepository -down-> LocationEntity
+JpaRouteRepository -down-> EntityManager
+JpaCoordinatesRepository -down-> EntityManager
+JpaLocationRepository -down-> EntityManager
+
+RouteService --> ApplicationEventPublisher
+CoordinatesService --> ApplicationEventPublisher
+LocationService --> ApplicationEventPublisher
+RouteService ..> DataChanged
+CoordinatesService ..> DataChanged
+LocationService ..> DataChanged
+ChangeController ..> DataChanged : AFTER_COMMIT
+
+SuccessResult .up.|> ActionResult
+ErrorResult .up.|> ActionResult : T = Nothing
+ErrorResult --> ErrorType
+RouteService ..> ActionResult
+CoordinatesService ..> ActionResult
+LocationService ..> ActionResult
+ApiExceptionHandler ..> ApiError
+
 RouteController -[hidden]right- CoordinatesController
 CoordinatesController -[hidden]right- LocationController
+RouteService -[hidden]right- CoordinatesService
+CoordinatesService -[hidden]right- LocationService
+RouteRepository -[hidden]right- CoordinatesRepository
+CoordinatesRepository -[hidden]right- LocationRepository
 JpaRouteRepository -[hidden]right- JpaCoordinatesRepository
 JpaCoordinatesRepository -[hidden]right- JpaLocationRepository
+HealthController -[hidden]down- ApiExceptionHandler
+
+legend bottom left
+  Controller responses: domain objects, Page<T>, Long.
+  Service results: ActionResult<T> (Long, domain objects, pages).
+  RouteService.findExtreme(): ActionResult<Route?>.
+  Services publish DataChanged through ApplicationEventPublisher.
+  ActionResultsMapper.kt: getOrThrow() unwraps success or throws an HTTP error.
+  Repository find/search methods return entities; count() and writes return Long.
+  Solid arrows: held dependencies. Dashed arrows: usage.
+  Hollow triangles: interface realization. DTO/domain fields are omitted.
+endlegend
 @enduml

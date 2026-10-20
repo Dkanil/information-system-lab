@@ -1,26 +1,50 @@
 @startuml
 skinparam dpi 200
 skinparam classAttributeIconSize 0
-class RouteEntity {
-  id: Int?
-  name: String
-  creationDate: LocalDate?
-  distance: Double?
-  rating: Double
+skinparam shadowing false
+skinparam defaultFontSize 15
+hide circle
+
+class RouteEntity <<Entity>> {
+  +id: Int?
+  +name: String
+  +creationDate: LocalDate?
+  +distance: Double?
+  +rating: Double
+  --
+  +generateCreationDate(): Unit
+  +validate(): Unit
 }
-class CoordinatesEntity {
-  id: Long?
-  x: Double
-  y: Double
+
+class CoordinatesEntity <<Entity>> {
+  +id: Long?
+  +x: Double
+  +y: Double
+  --
+  +validate(): Unit
 }
-class LocationEntity {
-  id: Long?
-  x: Long
-  y: Float
-  z: Long
-  name: String?
+
+class LocationEntity <<Entity>> {
+  +id: Long?
+  +x: Long
+  +y: Float
+  +z: Long
+  +name: String?
 }
+
 RouteEntity "0..*" --> "1" CoordinatesEntity : coordinates
 RouteEntity "0..*" --> "1" LocationEntity : from
 RouteEntity "0..*" --> "1" LocationEntity : to
+
+legend bottom left
+  IDs: PostgreSQL IDENTITY.
+  creationDate: set in @PrePersist.
+  IDs/date are nullable before persistence.
+  Route: name is not empty; rating > 0;
+  distance is null or > 1.
+  Coordinates: x > -558; y > -844.
+  Database FKs: ON DELETE CASCADE.
+  Delete coordinates/location: delete dependent routes.
+  Delete route: preserve related objects.
+endlegend
 @enduml
