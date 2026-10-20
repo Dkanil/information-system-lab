@@ -45,7 +45,7 @@ class DomainMappingTest {
   @Test fun `coordinates mapping preserves all values`() {
     val expected = Coordinates(1, 2.5, 3.5)
 
-    val result = coordinates.toDomain()
+    val result = coordinates.toDto()
 
     assertEquals(expected, result)
   }
@@ -53,7 +53,7 @@ class DomainMappingTest {
   @Test fun `coordinates mapping rejects a missing generated id`() {
     whenever(coordinates.id).thenReturn(null)
 
-    val error = assertFailsWith<IllegalStateException> { coordinates.toDomain() }
+    val error = assertFailsWith<IllegalStateException> { coordinates.toDto() }
 
     assertEquals("Persisted coordinates have no id", error.message)
   }
@@ -61,7 +61,7 @@ class DomainMappingTest {
   @Test fun `location mapping preserves long precision and nullable name`() {
     val expected = Location(4, Long.MIN_VALUE, 5.5f, Long.MAX_VALUE, null)
 
-    val result = from.toDomain()
+    val result = from.toDto()
 
     assertEquals(expected, result)
   }
@@ -69,7 +69,7 @@ class DomainMappingTest {
   @Test fun `location mapping rejects a missing generated id`() {
     whenever(from.id).thenReturn(null)
 
-    val error = assertFailsWith<IllegalStateException> { from.toDomain() }
+    val error = assertFailsWith<IllegalStateException> { from.toDto() }
 
     assertEquals("Persisted location has no id", error.message)
   }
@@ -78,7 +78,7 @@ class DomainMappingTest {
     val expected = Route(10, "Route", Coordinates(1, 2.5, 3.5), date,
       Location(4, Long.MIN_VALUE, 5.5f, Long.MAX_VALUE, null), Location(6, 7, 8.5f, 9, "Destination"), 12.5, 13.5)
 
-    val result = route.toDomain()
+    val result = route.toDto()
 
     assertEquals(expected, result)
   }
@@ -86,7 +86,7 @@ class DomainMappingTest {
   @Test fun `route mapping preserves nullable distance`() {
     whenever(route.distance).thenReturn(null)
 
-    val result = route.toDomain()
+    val result = route.toDto()
 
     assertNull(result.distance)
   }
@@ -94,7 +94,7 @@ class DomainMappingTest {
   @Test fun `route mapping rejects a missing generated id`() {
     whenever(route.id).thenReturn(null)
 
-    val error = assertFailsWith<IllegalStateException> { route.toDomain() }
+    val error = assertFailsWith<IllegalStateException> { route.toDto() }
 
     assertEquals("Persisted route has no id", error.message)
   }
@@ -102,7 +102,7 @@ class DomainMappingTest {
   @Test fun `route mapping rejects a missing creation date`() {
     whenever(route.creationDate).thenReturn(null)
 
-    val error = assertFailsWith<IllegalStateException> { route.toDomain() }
+    val error = assertFailsWith<IllegalStateException> { route.toDto() }
 
     assertEquals("Persisted route has no creation date", error.message)
   }

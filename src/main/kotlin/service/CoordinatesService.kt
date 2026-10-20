@@ -18,13 +18,13 @@ class CoordinatesService(private val repository: CoordinatesRepository, private 
   fun findAll(offset: Int, limit: Int): ActionResult<Page<Coordinates>> {
     validatePage(offset, limit)?.let { return it }
     val items = repository.findAll(offset, limit + 1)
-    return SuccessResult(Page(items.take(limit).map { it.toDomain() }, offset, limit, items.size > limit))
+    return SuccessResult(Page(items.take(limit).map { it.toDto() }, offset, limit, items.size > limit))
   }
 
   fun findById(id: Long): ActionResult<Coordinates> {
     val entity = repository.findById(id)
       ?: return ErrorResult(listOf("Coordinates with id=$id not found"), ErrorType.NOT_FOUND)
-    return SuccessResult(entity.toDomain())
+    return SuccessResult(entity.toDto())
   }
 
   @Transactional

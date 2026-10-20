@@ -18,19 +18,19 @@ class LocationService(private val repository: LocationRepository, private val ev
   fun findAll(offset: Int, limit: Int, descending: Boolean): ActionResult<Page<Location>> {
     validatePage(offset, limit)?.let { return it }
     val items = repository.findAll(offset, limit + 1, descending)
-    return SuccessResult(Page(items.take(limit).map { it.toDomain() }, offset, limit, items.size > limit))
+    return SuccessResult(Page(items.take(limit).map { it.toDto() }, offset, limit, items.size > limit))
   }
 
   fun findByNameSubstring(substring: String, offset: Int, limit: Int, descending: Boolean): ActionResult<Page<Location>> {
     validatePage(offset, limit)?.let { return it }
     val items = repository.findByNameSubstring(substring, offset, limit + 1, descending)
-    return SuccessResult(Page(items.take(limit).map { it.toDomain() }, offset, limit, items.size > limit))
+    return SuccessResult(Page(items.take(limit).map { it.toDto() }, offset, limit, items.size > limit))
   }
 
   fun findById(id: Long): ActionResult<Location> {
     val entity = repository.findById(id)
       ?: return ErrorResult(listOf("Location with id=$id not found"), ErrorType.NOT_FOUND)
-    return SuccessResult(entity.toDomain())
+    return SuccessResult(entity.toDto())
   }
 
   @Transactional

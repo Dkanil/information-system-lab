@@ -29,19 +29,19 @@ class RouteService(
   fun findAll(offset: Int, limit: Int): ActionResult<Page<Route>> {
     validatePage(offset, limit)?.let { return it }
     val items = repository.findAll(offset, limit + 1)
-    return SuccessResult(Page(items.take(limit).map { it.toDomain() }, offset, limit, items.size > limit))
+    return SuccessResult(Page(items.take(limit).map { it.toDto() }, offset, limit, items.size > limit))
   }
 
   fun search(filter: RouteFilter, sort: RouteTableSort, descending: Boolean, offset: Int, limit: Int): ActionResult<Page<Route>> {
     validatePage(offset, limit)?.let { return it }
     val items = repository.search(filter, sort, descending, offset, limit + 1)
-    return SuccessResult(Page(items.take(limit).map { it.toDomain() }, offset, limit, items.size > limit))
+    return SuccessResult(Page(items.take(limit).map { it.toDto() }, offset, limit, items.size > limit))
   }
 
   fun findById(id: Int): ActionResult<Route> {
     val entity = repository.findById(id)
       ?: return ErrorResult(listOf("Route with id=$id not found"), ErrorType.NOT_FOUND)
-    return SuccessResult(entity.toDomain())
+    return SuccessResult(entity.toDto())
   }
 
   @Transactional
@@ -77,25 +77,25 @@ class RouteService(
   fun findByName(substring: String, offset: Int, limit: Int): ActionResult<Page<Route>> {
     validatePage(offset, limit)?.let { return it }
     val items = repository.findByNameSubstring(substring, offset, limit + 1)
-    return SuccessResult(Page(items.take(limit).map { it.toDomain() }, offset, limit, items.size > limit))
+    return SuccessResult(Page(items.take(limit).map { it.toDto() }, offset, limit, items.size > limit))
   }
 
   fun findByRating(rating: Double, offset: Int, limit: Int): ActionResult<Page<Route>> {
     validatePage(offset, limit)?.let { return it }
     val items = repository.findByRatingGreaterThan(rating, offset, limit + 1)
-    return SuccessResult(Page(items.take(limit).map { it.toDomain() }, offset, limit, items.size > limit))
+    return SuccessResult(Page(items.take(limit).map { it.toDto() }, offset, limit, items.size > limit))
   }
 
   fun findExtreme(fromId: Long, toId: Long, shortest: Boolean): ActionResult<Route?> {
     validateLocations(fromId, toId)?.let { return it }
-    return SuccessResult(repository.findExtremeBetweenLocations(fromId, toId, shortest)?.toDomain())
+    return SuccessResult(repository.findExtremeBetweenLocations(fromId, toId, shortest)?.toDto())
   }
 
   fun findBetween(fromId: Long, toId: Long, sort: RouteSortField, offset: Int, limit: Int): ActionResult<Page<Route>> {
     validatePage(offset, limit)?.let { return it }
     validateLocations(fromId, toId)?.let { return it }
     val items = repository.findBetweenLocationsSorted(fromId, toId, sort, offset, limit + 1)
-    return SuccessResult(Page(items.take(limit).map { it.toDomain() }, offset, limit, items.size > limit))
+    return SuccessResult(Page(items.take(limit).map { it.toDto() }, offset, limit, items.size > limit))
   }
 
   private fun validate(data: RouteDto): ErrorResult? {
