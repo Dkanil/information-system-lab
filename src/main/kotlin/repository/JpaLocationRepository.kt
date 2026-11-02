@@ -5,10 +5,8 @@ import entity.LocationEntity
 import jakarta.persistence.EntityManager
 import jakarta.persistence.EntityNotFoundException
 import org.springframework.stereotype.Repository
-import org.springframework.transaction.annotation.Transactional
 
 @Repository
-@Transactional(readOnly = true)
 class JpaLocationRepository(private val entityManager: EntityManager) : LocationRepository {
 
   override fun findAll(offset: Int, limit: Int, descending: Boolean): List<LocationEntity> {
@@ -34,14 +32,12 @@ class JpaLocationRepository(private val entityManager: EntityManager) : Location
 
   override fun findById(id: Long): LocationEntity? = entityManager.find(LocationEntity::class.java, id)
 
-  @Transactional
   override fun deleteById(id: Long): Long {
     val location = findById(id) ?: throw EntityNotFoundException("Location with id=$id not found")
     entityManager.remove(location)
     return id
   }
 
-  @Transactional
   override fun create(data: LocationDto): Long {
     val location = with(data) { LocationEntity(x = x, y = y, z = z, name = name) }
     entityManager.persist(location)
@@ -49,7 +45,6 @@ class JpaLocationRepository(private val entityManager: EntityManager) : Location
     return location.id ?: throw IllegalStateException("Location.id was not generated after persistence")
   }
 
-  @Transactional
   override fun update(id: Long, data: LocationDto): Long {
     val location = findById(id) ?: throw EntityNotFoundException("Location with id=$id not found")
     location.update(data)

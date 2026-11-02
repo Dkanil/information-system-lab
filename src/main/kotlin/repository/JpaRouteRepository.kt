@@ -8,10 +8,8 @@ import jakarta.persistence.EntityManager
 import jakarta.persistence.EntityNotFoundException
 import jakarta.persistence.Query
 import org.springframework.stereotype.Repository
-import org.springframework.transaction.annotation.Transactional
 
 @Repository
-@Transactional(readOnly = true)
 class JpaRouteRepository(private val entityManager: EntityManager) : RouteRepository {
   override fun findAll(offset: Int, limit: Int): List<RouteEntity> = entityManager.createQuery(
     "SELECT r FROM RouteEntity r ORDER BY r.id", RouteEntity::class.java
@@ -39,16 +37,12 @@ class JpaRouteRepository(private val entityManager: EntityManager) : RouteReposi
     "SELECT COUNT(r) FROM RouteEntity r", Long::class.javaObjectType
   ).singleResult
 
-  @Transactional
   override fun deleteById(id: Int): Long {
     val route = findById(id) ?: throw EntityNotFoundException("Route with id=$id not found")
     entityManager.remove(route)
-    entityManager.flush()
-    entityManager.clear()
     return id.toLong()
   }
 
-  @Transactional
   override fun create(data: RouteDto): Long {
     val coordinates = findCoordinatesById(data.coordinatesId)
     val from = findLocationById(data.fromId)
@@ -66,7 +60,6 @@ class JpaRouteRepository(private val entityManager: EntityManager) : RouteReposi
     return route.id!!.toLong()
   }
 
-  @Transactional
   override fun update(id: Int, data: RouteDto): Long {
     val route = findById(id)
       ?: throw EntityNotFoundException("Route with id=$id not found")
@@ -74,9 +67,7 @@ class JpaRouteRepository(private val entityManager: EntityManager) : RouteReposi
     return id.toLong()
   }
 
-  @Transactional
   override fun deleteOneByRating(rating: Double): Long {
-    entityManager.flush()
     val deletedId = entityManager.createNativeQuery("SELECT delete_route_by_rating(?1)")
       .setParameter(1, rating)
       .singleResult as Number?
