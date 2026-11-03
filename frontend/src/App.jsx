@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { api, query } from "./api.js";
+import { listObjects } from "./api.js";
 import { Actions, ErrorMessage, Pager, RouteTable } from "./components.jsx";
 import Editor from "./Editor.jsx";
 import Operations from "./Operations.jsx";
@@ -29,40 +29,26 @@ function ObjectList({ kind, version, onAction }) {
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState(null);
   const [lookup, setLookup] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   useEffect(() => {
     const abort = new AbortController();
     setBusy(true);
-    let path = `/${kind}`;
-    let params = { offset, limit };
-    if (
-      kind === "routes" &&
-      (filter.name || filter.fromName || filter.toName ||
-        filter.sort !== "ID" || filter.descending === "true")
-    ) {
-      path += "/search";
-      params = { ...params, ...filter };
-    } else if (kind === "locations") {
-      params.descending = filter.descending;
-      if (filter.name) {
-        path += "/by-name";
-        params.substring = filter.name;
-      }
-    }
-    api(`${path}?${query(params)}`, { signal: abort.signal })
+    listObjects(kind, { offset, limit, filter }, { signal: abort.signal })
       .then((data) => {
+        if (abort.signal.aborted) return;
         if (!data.items.length && offset > 0)
           setOffset(Math.max(0, offset - limit));
         else setPage(data);
         setError(null);
       })
       .catch((e) => {
-        if (e.name !== "AbortError") setError(e);
+        if (e.name !== "AbortError" && !abort.signal.aborted) setError(e);
       })
       .finally(() => {
         if (!abort.signal.aborted) setBusy(false);
       });
     return () => abort.abort();
-  }, [kind, offset, limit, filter, version]);
+  }, [kind, offset, limit, filter, version, reloadKey]);
   const updateFilter = (name, value) => {
     setFilter({ ...filter, [name]: value });
     setOffset(0);
@@ -111,7 +97,7 @@ function ObjectList({ kind, version, onAction }) {
             <button>Open</button>
           </form>
           <span className="muted" role="status">
-            {busy ? "Loading…" : `${page.items.length} objects on this page`}
+            {busy ? "Loading…" : error ? "Objects could not be loaded" : `${page.items.length} objects on this page`}
           </span>
         </div>
         {kind !== "coordinates" && (
@@ -167,7 +153,8 @@ function ObjectList({ kind, version, onAction }) {
           </div>
         )}
         <ErrorMessage error={error} />
-        {kind === "routes" ? (
+        {error && <button disabled={busy} onClick={() => setReloadKey((key) => key + 1)}>{busy ? "Retrying…" : "Retry"}</button>}
+        {!error && (kind === "routes" ? (
           <RouteTable items={page.items} onAction={onAction} />
         ) : (
           <div className="table-scroll">
@@ -212,12 +199,12 @@ function ObjectList({ kind, version, onAction }) {
               </div>
             )}
           </div>
-        )}
+        ))}
         <Pager
           offset={offset}
           limit={limit}
           hasNext={page.hasNext}
-          disabled={busy}
+          disabled={busy || !!error}
           onOffset={setOffset}
           onLimit={(n) => {
             setLimit(n);

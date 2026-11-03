@@ -15,24 +15,17 @@ import org.springframework.http.converter.HttpMessageConverter
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter
 import org.springframework.scheduling.annotation.EnableScheduling
 import org.springframework.web.servlet.config.annotation.EnableWebMvc
-import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
 
 @Configuration(proxyBeanMethods = false)
 @EnableWebMvc
 @EnableScheduling
-@Import(PersistenceConfig::class)
+@Import(PersistenceConfig::class, GraphQlConfig::class)
 @ComponentScan("service", "controller")
 class WebConfig : WebMvcConfigurer {
-  override fun addResourceHandlers(registry: ResourceHandlerRegistry) {
-    registry.addResourceHandler("/docs/**").addResourceLocations("classpath:/openapi/")
-    registry.addResourceHandler("/docs/assets/**")
-      .addResourceLocations("classpath:/META-INF/resources/webjars/swagger-ui/5.33.2/")
-  }
-
   override fun addViewControllers(registry: ViewControllerRegistry) {
-    registry.addViewController("/docs").setViewName("redirect:/docs/index.html")
+    registry.addViewController("/docs").setViewName("redirect:/graphiql")
   }
 
   @Bean

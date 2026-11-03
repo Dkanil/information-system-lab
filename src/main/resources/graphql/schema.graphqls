@@ -1,0 +1,62 @@
+scalar Long
+scalar Date
+
+type Coordinates { id: ID!, x: Float!, y: Float! }
+type Location { id: ID!, x: Long!, y: Float!, z: Long!, name: String }
+type Route {
+  id: ID!
+  name: String!
+  coordinates: Coordinates!
+  creationDate: Date!
+  from: Location!
+  to: Location!
+  distance: Float
+  rating: Float!
+}
+type RoutePage { items: [Route!]!, offset: Int!, limit: Int!, hasNext: Boolean! }
+type CoordinatesPage { items: [Coordinates!]!, offset: Int!, limit: Int!, hasNext: Boolean! }
+type LocationPage { items: [Location!]!, offset: Int!, limit: Int!, hasNext: Boolean! }
+
+input RouteInput {
+  name: String!
+  coordinatesId: ID!
+  fromId: ID!
+  toId: ID!
+  distance: Float
+  rating: Float!
+}
+input CoordinatesInput { x: Float!, y: Float! }
+input LocationInput { x: Long!, y: Float!, z: Long!, name: String }
+input RouteFilterInput {
+  name: String! = ""
+  fromName: String! = ""
+  toName: String! = ""
+}
+enum RouteTableSort { ID NAME FROM_NAME TO_NAME }
+enum RouteSortField { ID NAME COORDINATES CREATION_DATE FROM TO DISTANCE RATING }
+
+type Query {
+  route(id: ID!): Route
+  routes(filter: RouteFilterInput, sort: RouteTableSort! = ID, descending: Boolean! = false, offset: Int! = 0, limit: Int! = 20): RoutePage
+  coordinate(id: ID!): Coordinates
+  coordinates(offset: Int! = 0, limit: Int! = 20): CoordinatesPage
+  location(id: ID!): Location
+  locations(name: String! = "", descending: Boolean! = false, offset: Int! = 0, limit: Int! = 20): LocationPage
+  routesByName(substring: String!, offset: Int! = 0, limit: Int! = 20): RoutePage
+  routesByRating(rating: Float!, offset: Int! = 0, limit: Int! = 20): RoutePage
+  extremeRoute(fromId: ID!, toId: ID!, shortest: Boolean! = true): Route
+  routesBetween(fromId: ID!, toId: ID!, sort: RouteSortField! = ID, offset: Int! = 0, limit: Int! = 20): RoutePage
+}
+
+type Mutation {
+  createRoute(input: RouteInput!): Route
+  updateRoute(id: ID!, input: RouteInput!): Route
+  deleteRoute(id: ID!): ID
+  createCoordinates(input: CoordinatesInput!): Coordinates
+  updateCoordinates(id: ID!, input: CoordinatesInput!): Coordinates
+  deleteCoordinates(id: ID!): ID
+  createLocation(input: LocationInput!): Location
+  updateLocation(id: ID!, input: LocationInput!): Location
+  deleteLocation(id: ID!): ID
+  deleteOneByRating(rating: Float!): ID
+}

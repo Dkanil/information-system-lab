@@ -14,19 +14,20 @@ export function ErrorMessage({ error }) {
   );
 }
 
-export function Modal({ title, onClose, children }) {
+export function Modal({ title, onClose, children, busy = false }) {
   const ref = useRef();
   useEffect(() => {
     ref.current.showModal();
   }, []);
   return (
-    <dialog ref={ref} onCancel={onClose} aria-label={title}>
+    <dialog ref={ref} onCancel={(event) => { if (busy) event.preventDefault(); else onClose(); }} aria-label={title}>
       <header>
         <h2>{title}</h2>
         <button
           type="button"
           className="quiet"
           onClick={onClose}
+          disabled={busy}
           aria-label="Close dialog"
         >
           ×

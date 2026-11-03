@@ -19,6 +19,7 @@ dependencies {
   implementation("org.springframework:spring-tx:6.2.19")
   implementation("org.springframework:spring-orm:6.2.19")
   implementation("org.springframework:spring-webmvc:6.2.19")
+  implementation("org.springframework.graphql:spring-graphql:1.4.6")
 
   implementation("jakarta.persistence:jakarta.persistence-api:3.1.0")
 
@@ -33,7 +34,6 @@ dependencies {
   implementation("org.jetbrains.kotlin:kotlin-reflect")
   implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.22.3")
   implementation("org.apache.tomcat.embed:tomcat-embed-core:10.1.60")
-  implementation("org.webjars:swagger-ui:5.33.2")
   testImplementation("org.mockito.kotlin:mockito-kotlin:5.4.0")
 
   testImplementation(kotlin("test-junit5"))

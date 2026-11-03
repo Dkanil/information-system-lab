@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { api, query } from "./api.js";
+import { runOperation, deleteOneByRating } from "./api.js";
 import { ErrorMessage, Modal, Pager, RouteTable } from "./components.jsx";
 import { RelationPicker } from "./Editor.jsx";
 
@@ -36,21 +36,15 @@ export default function Operations({ version, onAction, onChanged }) {
     const abort = new AbortController();
     setBusy(true);
     setError(null);
-    api(
-      `/operations/${request.operation}?${query({ ...request.params, offset, limit })}`,
-      { signal: abort.signal },
-    )
-      .then((result) => {
-        const next =
-          request.operation === "extreme"
-            ? { items: result ? [result] : [], hasNext: false }
-            : result;
+    runOperation(request.operation, { ...request.params, offset, limit }, { signal: abort.signal })
+      .then((next) => {
+        if (abort.signal.aborted) return;
         if (!next.items.length && offset > 0)
           setOffset(Math.max(0, offset - limit));
         else setPage(next);
       })
       .catch((e) => {
-        if (e.name !== "AbortError") {
+        if (e.name !== "AbortError" && !abort.signal.aborted) {
           setError(e);
           setPage(null);
         }
@@ -89,10 +83,7 @@ export default function Operations({ version, onAction, onChanged }) {
     setBusy(true);
     setError(null);
     try {
-      const id = await api(
-        `/operations/by-rating?${query({ rating: confirmation })}`,
-        { method: "DELETE" },
-      );
+      const id = await deleteOneByRating(confirmation);
       setMessage(`Route #${id} deleted.`);
       setConfirmation(null);
       onChanged();
@@ -109,7 +100,7 @@ export default function Operations({ version, onAction, onChanged }) {
         <div>
           <p className="eyebrow">DATABASE OPERATIONS</p>
           <h1>Special operations</h1>
-          <p>Run the five operations required by the assignment.</p>
+          <p>Run the assignment's five special operations.</p>
         </div>
       </div>
       <div className="panel">
@@ -240,7 +231,7 @@ export default function Operations({ version, onAction, onChanged }) {
         </div>
       )}
       {confirmation !== null && (
-        <Modal title="Delete one route" onClose={() => setConfirmation(null)}>
+        <Modal title="Delete one route" onClose={() => setConfirmation(null)} busy={busy}>
           <p>Delete one route with rating {confirmation}?</p>
           <footer>
             <button disabled={busy} onClick={() => setConfirmation(null)}>

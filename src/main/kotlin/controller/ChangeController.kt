@@ -6,7 +6,6 @@ import org.springframework.transaction.event.TransactionalEventListener
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
-import routes.ApiRoutes
 import service.DataChanged
 import java.util.concurrent.CopyOnWriteArraySet
 
@@ -14,7 +13,7 @@ import java.util.concurrent.CopyOnWriteArraySet
 class ChangeController {
   private val clients = CopyOnWriteArraySet<SseEmitter>()
 
-  @GetMapping(ApiRoutes.EVENTS, produces = [MediaType.TEXT_EVENT_STREAM_VALUE])
+  @GetMapping("/api/events", produces = [MediaType.TEXT_EVENT_STREAM_VALUE])
   fun subscribe(): SseEmitter {
     val client = SseEmitter(0L)
     clients.add(client)

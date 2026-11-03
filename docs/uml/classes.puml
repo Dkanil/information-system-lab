@@ -8,10 +8,9 @@ skinparam ranksep 35
 hide empty members
 hide circle
 
-class RouteController
-class OperationController
-class CoordinatesController
-class LocationController
+class RouteGraphQlController
+class CoordinatesGraphQlController
+class LocationGraphQlController
 class HealthController {
   +health(): Map<String, String>
 }
@@ -26,6 +25,8 @@ class ApiError <<data>> {
   +errors: Map<String, String>
 }
 
+class ObjectMutationService
+class GraphQlErrors
 class RouteService
 class CoordinatesService
 class LocationService
@@ -58,11 +59,16 @@ enum ErrorType {
   UNAVAILABLE
 }
 
-RouteController -down-> RouteService
-OperationController -down-> RouteService
-CoordinatesController -down-> CoordinatesService
-LocationController -down-> LocationService
+RouteGraphQlController -down-> RouteService
+CoordinatesGraphQlController -down-> CoordinatesService
+LocationGraphQlController -down-> LocationService
 
+ObjectMutationService --> RouteService
+ObjectMutationService --> CoordinatesService
+ObjectMutationService --> LocationService
+RouteGraphQlController --> ObjectMutationService
+CoordinatesGraphQlController --> ObjectMutationService
+LocationGraphQlController --> ObjectMutationService
 RouteService -down-> RouteRepository
 RouteService --> CoordinatesRepository
 RouteService --> LocationRepository
@@ -92,8 +98,8 @@ CoordinatesService ..> ActionResult
 LocationService ..> ActionResult
 ApiExceptionHandler ..> ApiError
 
-RouteController -[hidden]right- CoordinatesController
-CoordinatesController -[hidden]right- LocationController
+RouteGraphQlController -[hidden]right- CoordinatesGraphQlController
+CoordinatesGraphQlController -[hidden]right- LocationGraphQlController
 RouteService -[hidden]right- CoordinatesService
 CoordinatesService -[hidden]right- LocationService
 RouteRepository -[hidden]right- CoordinatesRepository
@@ -107,7 +113,8 @@ legend bottom left
   Service results: ActionResult<T> (Long, domain objects, pages).
   RouteService.findExtreme(): ActionResult<Route?>.
   Services publish DataChanged through ApplicationEventPublisher.
-  ActionResultsMapper.kt: getOrThrow() unwraps success or throws an HTTP error.
+  valueOrThrow() unwraps ActionResult; GraphQlErrors maps exceptions to GraphQL errors.
+  ObjectMutationService returns write snapshots inside the write transaction.
   Repository find/search methods return entities; count() and writes return Long.
   Solid arrows: held dependencies. Dashed arrows: usage.
   Hollow triangles: interface realization. DTO/domain fields are omitted.

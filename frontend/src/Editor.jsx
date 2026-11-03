@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { api, query } from "./api.js";
+import { listObjects, loadEditor, saveObject, deleteObject } from "./api.js";
 import { Details, ErrorMessage, Modal } from "./components.jsx";
 
 export function RelationPicker({
@@ -9,28 +9,36 @@ export function RelationPicker({
   onChange,
   version,
   error,
+  initialPage,
+  initialVersion,
+  disabled = false,
 }) {
   const [offset, setOffset] = useState(0);
   const [page, setPage] = useState({ items: [], hasNext: false });
   const [loadError, setLoadError] = useState(null);
   useEffect(() => {
     const abort = new AbortController();
-    api(`/${kind}?${query({ offset, limit: 20 })}`, { signal: abort.signal })
+    const request = offset === 0 && initialPage && version === initialVersion
+      ? Promise.resolve(initialPage)
+      : listObjects(kind, { offset, limit: 20 }, { signal: abort.signal });
+    request
       .then((data) => {
+        if (abort.signal.aborted) return;
         setPage(data);
         setLoadError(null);
       })
       .catch((e) => {
-        if (e.name !== "AbortError") setLoadError(e);
+        if (e.name !== "AbortError" && !abort.signal.aborted) setLoadError(e);
       });
     return () => abort.abort();
-  }, [kind, offset, version]);
+  }, [kind, offset, version, initialPage, initialVersion]);
   return (
     <div className="field relation">
       <label>
         {label}
         <select
           required
+          disabled={disabled}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         >
@@ -51,7 +59,7 @@ export function RelationPicker({
       <div className="relation-pages">
         <button
           type="button"
-          disabled={!offset}
+          disabled={disabled || !offset}
           onClick={() => setOffset(offset - 20)}
         >
           Previous options
@@ -59,7 +67,7 @@ export function RelationPicker({
         <span>Page {offset / 20 + 1}</span>
         <button
           type="button"
-          disabled={!page.hasNext}
+          disabled={disabled || !page.hasNext}
           onClick={() => setOffset(offset + 20)}
         >
           Next options
@@ -84,11 +92,18 @@ export default function Editor({
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [initialVersion] = useState(version);
+  const [options, setOptions] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
   useEffect(() => {
-    if (mode === "create") return;
+    if (mode === "create" && kind !== "routes") return;
     const abort = new AbortController();
-    api(`/${kind}/${id}`, { signal: abort.signal })
-      .then((value) => {
+    loadEditor(kind, mode === "create" ? null : id, kind === "routes" && ["create", "edit"].includes(mode), { signal: abort.signal })
+      .then((result) => {
+        if (abort.signal.aborted) return;
+        setError(null);
+        setOptions({ coordinates: result.coordinates, locations: result.locations, version });
+        const value = result.object;
+        if (!value) return;
         setItem(value);
         setData(
           kind === "routes"
@@ -100,16 +115,15 @@ export default function Editor({
               }
             : value,
         );
-        setError(null);
       })
       .catch((e) => {
-        if (e.name !== "AbortError") {
+        if (e.name !== "AbortError" && !abort.signal.aborted) {
           setError(e);
           setItem(null);
         }
       });
     return () => abort.abort();
-  }, [kind, id, mode, mode === "view" ? version : 0]);
+  }, [kind, id, mode, mode === "view" ? version : 0, reloadKey]);
   const title = `${{ create: "Create", edit: "Edit", view: "View", delete: "Delete" }[mode]} ${kind === "routes" ? "route" : kind === "locations" ? "location" : "coordinates"}${id ? ` #${id}` : ""}`;
   const field = (name, label, type = "number", options = {}) => (
     <label className="field" key={name}>
@@ -119,6 +133,7 @@ export default function Editor({
         type={type}
         step="any"
         required
+        disabled={busy}
         value={data[name] ?? ""}
         {...options}
         aria-invalid={!!error?.errors?.[name]}
@@ -135,7 +150,7 @@ export default function Editor({
     setBusy(true);
     try {
       if (mode === "delete") {
-        await api(`/${kind}/${id}`, { method: "DELETE" });
+        await deleteObject(kind, id);
       } else {
         const number = (name) => {
           const n = Number(data[name]);
@@ -178,10 +193,7 @@ export default function Editor({
             name: data.name === "" || data.name == null ? null : data.name,
           };
         else body = { x: number("x"), y: number("y") };
-        await api(`/${kind}${mode === "edit" ? `/${id}` : ""}`, {
-          method: mode === "edit" ? "PUT" : "POST",
-          body: JSON.stringify(body),
-        });
+        await saveObject(kind, mode === "edit" ? id : null, body);
       }
       onSaved();
     } catch (e) {
@@ -191,10 +203,13 @@ export default function Editor({
     }
   }
   return (
-    <Modal title={title} onClose={onClose}>
+    <Modal title={title} onClose={onClose} busy={busy}>
       <ErrorMessage error={error} />
-      {mode !== "create" && !item ? (
-        <p>{error ? "Object could not be loaded." : "Loading…"}</p>
+      {(mode !== "create" && !item) || (kind === "routes" && mode === "create" && !options) ? (
+        <div>
+          <p>{error ? "Object could not be loaded." : "Loading…"}</p>
+          {error && <button onClick={() => { setError(null); setReloadKey((key) => key + 1); }}>Retry</button>}
+        </div>
       ) : mode === "view" ? (
         <>
           <Details kind={kind} item={item} />
@@ -250,6 +265,9 @@ export default function Editor({
                       value={data[name] ?? ""}
                       onChange={(value) => setData({ ...data, [name]: value })}
                       version={version}
+                      initialPage={options?.[type]}
+                      initialVersion={options?.version}
+                      disabled={busy}
                       error={error?.errors?.[name]}
                     />
                   ))}

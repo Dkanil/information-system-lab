@@ -11,23 +11,26 @@ frame "Backend JAR: BACKEND_PORT" {
   package "org.example"
   package config
   package controller
+  package graphapi
   package routes
   package service
   package repository
   package dto
   package domain
   package entity
-  artifact "OpenAPI YAML\nSwagger UI" as documentation
+  artifact "GraphQL schema\nGraphiQL" as documentation
 }
 database "PostgreSQL" as database
 
-frontend .down.> controller : HTTP / SSE
+frontend .down.> controller : GraphQL HTTP / SSE
 "org.example" .down.> config
 config .down.> controller
 config ..> repository
 config ..> entity
 config ..> documentation : /docs
 controller .down.> service
+controller ..> graphapi
+graphapi ..> domain
 controller .right.> routes
 controller ..> dto
 controller ..> domain

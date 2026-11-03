@@ -79,6 +79,9 @@ public class Location {
 - Spring Boot.
 - Spring Data.
 
+## GraphQL API
+Open `http://localhost:8080/graphiql` to explore the schema and run operations
+
 ## Build and run
 
 Build the backend fat JAR (JDK 17 is required):
@@ -104,6 +107,7 @@ FRONTEND_PORT=5173 BACKEND_PORT=8080 npm run dev
 ```
 
 Open `http://localhost:5173`. Vite can also read these variables from `frontend/.env`.
+It proxies `/graphql`, `/graphiql`, `/docs` and `/api` to the backend.
 
 ## Environment variables
 
