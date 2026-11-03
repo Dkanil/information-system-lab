@@ -105,8 +105,11 @@ class RouteService(
     }
     if (data.distance != null && !(data.distance > 1)) {
       errors.add("Distance must be greater than 1 or empty")
+    } else if (data.distance != null && !data.distance.isFinite()) {
+      errors.add("Distance must be finite or empty")
     }
     if (!(data.rating > 0)) errors.add("Rating must be greater than 0")
+    else if (!data.rating.isFinite()) errors.add("Rating must be finite")
     if (errors.isNotEmpty()) return ErrorResult(errors, ErrorType.VALIDATION)
     if (coordinates.findById(data.coordinatesId) == null) {
       return ErrorResult(listOf("Coordinates with id=${data.coordinatesId} not found"), ErrorType.VALIDATION)

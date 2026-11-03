@@ -6,6 +6,8 @@ import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.Table
+import jakarta.persistence.PrePersist
+import jakarta.persistence.PreUpdate
 
 @Entity
 @Table(name = "location")
@@ -26,4 +28,11 @@ class LocationEntity(
 
   @Column(nullable = true)
   var name: String?
-)
+) {
+  @PrePersist
+  @PreUpdate
+  fun validate() {
+    require(y.isFinite()) { "Location.y must be finite" }
+    require(name == null || name!!.length <= 255) { "Location.name must contain at most 255 characters" }
+  }
+}

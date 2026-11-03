@@ -53,7 +53,9 @@ class CoordinatesService(private val repository: CoordinatesRepository, private 
   private fun validate(data: CoordinatesDto): ErrorResult? {
     val errors = mutableListOf<String>()
     if (!(data.x > -558)) errors.add("X must be greater than -558")
+    else if (!data.x.isFinite()) errors.add("X must be finite")
     if (!(data.y > -844)) errors.add("Y must be greater than -844")
+    else if (!data.y.isFinite()) errors.add("Y must be finite")
     return if (errors.isEmpty()) null else ErrorResult(errors, ErrorType.VALIDATION)
   }
 }

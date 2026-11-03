@@ -65,6 +65,8 @@ class RouteEntity(
 
   @PreUpdate
   fun validate() {
+    require(distance == null || distance!!.isFinite()) { "Route.distance must be finite or null" }
+    require(rating.isFinite()) { "Route.rating must be finite" }
     require(id == null || id!! > 0) { "Route.id must be greater than 0" }
     require(name.isNotEmpty()) { "Route.name must not be empty" }
     require(creationDate != null) { "Route.creationDate must not be null" }

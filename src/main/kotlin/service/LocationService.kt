@@ -57,6 +57,7 @@ class LocationService(private val repository: LocationRepository, private val ev
   }
 
   private fun validate(data: LocationDto): ErrorResult? {
+    if (!data.y.isFinite()) return ErrorResult(listOf("Y must be finite"), ErrorType.VALIDATION)
     if (data.name != null && data.name.length > 255) {
       return ErrorResult(listOf("Name must not exceed 255 characters"), ErrorType.VALIDATION)
     }

@@ -26,6 +26,7 @@ class CoordinatesEntity(
   @PrePersist
   @PreUpdate
   fun validate() {
+    require(x.isFinite() && y.isFinite()) { "Coordinates must be finite" }
     require(x > -558) { "Coordinates.x must be greater than -558" }
     require(y > -844) { "Coordinates.y must be greater than -844" }
   }

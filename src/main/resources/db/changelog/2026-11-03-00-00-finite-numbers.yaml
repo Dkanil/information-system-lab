@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2026-11-03-00-00-finite-numbers
+      author: dkanil
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE coordinates ADD CONSTRAINT chk_coord_x_finite CHECK (x > '-Infinity'::double precision AND x < 'Infinity'::double precision);
+              ALTER TABLE coordinates ADD CONSTRAINT chk_coord_y_finite CHECK (y > '-Infinity'::double precision AND y < 'Infinity'::double precision);
+              ALTER TABLE location ADD CONSTRAINT chk_location_y_finite CHECK (y > '-Infinity'::real AND y < 'Infinity'::real);
+              ALTER TABLE route ADD CONSTRAINT chk_route_distance_finite CHECK (distance > '-Infinity'::double precision AND distance < 'Infinity'::double precision);
+              ALTER TABLE route ADD CONSTRAINT chk_route_rating_finite CHECK (rating > '-Infinity'::double precision AND rating < 'Infinity'::double precision);
