@@ -12,6 +12,9 @@ import jakarta.persistence.Table
 @Entity
 @Table(name = "coordinates")
 class CoordinatesEntity(
+  @Column(name = "owner_id", updatable = false)
+  var ownerId: Long? = null,
+
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   @Column(nullable = false)

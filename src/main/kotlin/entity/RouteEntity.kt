@@ -16,6 +16,9 @@ import java.time.LocalDate
 @Entity
 @Table(name = "route")
 class RouteEntity(
+  @Column(name = "owner_id", updatable = false)
+  var ownerId: Long? = null,
+
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   @Column(nullable = false)

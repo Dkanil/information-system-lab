@@ -5,14 +5,15 @@ import entity.LocationEntity
 import jakarta.persistence.EntityManager
 import jakarta.persistence.EntityNotFoundException
 import org.springframework.stereotype.Repository
+import service.ObjectAccess
 
 @Repository
-class JpaLocationRepository(private val entityManager: EntityManager) : LocationRepository {
+class JpaLocationRepository(private val entityManager: EntityManager, private val access: ObjectAccess) : LocationRepository {
 
   override fun findAll(offset: Int, limit: Int, descending: Boolean): List<LocationEntity> {
     val direction = if (descending) "DESC" else "ASC"
     return entityManager.createQuery(
-      "SELECT l FROM LocationEntity l ORDER BY l.name $direction, l.id ASC",
+      "SELECT l FROM LocationEntity l WHERE ${access.ownerFilter("l")} ORDER BY l.name $direction, l.id ASC",
       LocationEntity::class.java
     ).setFirstResult(offset).setMaxResults(limit).resultList
   }
@@ -25,12 +26,12 @@ class JpaLocationRepository(private val entityManager: EntityManager) : Location
   ): List<LocationEntity> {
     val direction = if (descending) "DESC" else "ASC"
     return entityManager.createQuery(
-      "SELECT l FROM LocationEntity l WHERE LOCATE(LOWER(:name), LOWER(COALESCE(l.name, ''))) > 0 ORDER BY l.name $direction, l.id ASC",
+      "SELECT l FROM LocationEntity l WHERE ${access.ownerFilter("l")} AND LOCATE(LOWER(:name), LOWER(COALESCE(l.name, ''))) > 0 ORDER BY l.name $direction, l.id ASC",
       LocationEntity::class.java
     ).setParameter("name", substring).setFirstResult(offset).setMaxResults(limit).resultList
   }
 
-  override fun findById(id: Long): LocationEntity? = entityManager.find(LocationEntity::class.java, id)
+  override fun findById(id: Long): LocationEntity? = entityManager.find(LocationEntity::class.java, id)?.takeIf { access.canAccess(it.ownerId) }
 
   override fun deleteById(id: Long): Long {
     val location = findById(id) ?: throw EntityNotFoundException("Location with id=$id not found")
@@ -39,7 +40,7 @@ class JpaLocationRepository(private val entityManager: EntityManager) : Location
   }
 
   override fun create(data: LocationDto): Long {
-    val location = with(data) { LocationEntity(x = x, y = y, z = z, name = name) }
+    val location = with(data) { LocationEntity(ownerId = access.userId, x = x, y = y, z = z, name = name) }
     entityManager.persist(location)
     entityManager.flush()
     return location.id ?: throw IllegalStateException("Location.id was not generated after persistence")

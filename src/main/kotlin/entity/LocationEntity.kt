@@ -12,6 +12,9 @@ import jakarta.persistence.PreUpdate
 @Entity
 @Table(name = "location")
 class LocationEntity(
+  @Column(name = "owner_id", updatable = false)
+  var ownerId: Long? = null,
+
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   @Column(nullable = false)
