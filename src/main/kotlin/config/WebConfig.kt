@@ -21,7 +21,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
 @Configuration(proxyBeanMethods = false)
 @EnableWebMvc
 @EnableScheduling
-@Import(PersistenceConfig::class, GraphQlConfig::class)
+@Import(PersistenceConfig::class, GraphQlConfig::class, SecurityConfig::class)
 @ComponentScan("service", "controller")
 class WebConfig : WebMvcConfigurer {
   override fun addViewControllers(registry: ViewControllerRegistry) {

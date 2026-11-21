@@ -1,3 +1,5 @@
+import { authenticatedFetch } from "./auth.js";
+
 const coordinatesFields = "id x y";
 const locationFields = "id x y z name";
 export const routeFields = `id name creationDate distance rating
@@ -11,7 +13,7 @@ const objects = {
 const pageFields = (fields) => `items { ${fields} } offset limit hasNext`;
 
 export async function graphql(document, variables = {}, { signal } = {}) {
-  const response = await fetch("/graphql", {
+  const response = await authenticatedFetch("/graphql", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/graphql-response+json, application/json" },
     body: JSON.stringify({ query: document, variables }),

@@ -1,0 +1,75 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2026-11-20-00-00-auth
+      author: dkanil
+      changes:
+        - createTable:
+            tableName: app_user
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  generationType: BY DEFAULT
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: username
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_app_user_username
+              - column:
+                  name: password_hash
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: password_salt
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: role
+                  type: varchar(5)
+                  constraints:
+                    nullable: false
+
+        - createTable:
+            tableName: refresh_session
+            columns:
+              - column:
+                  name: token_hash
+                  type: varchar(64)
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: refresh_session
+            baseColumnNames: user_id
+            constraintName: fk_refresh_session_user_id
+            referencedTableName: app_user
+            referencedColumnNames: id
+            onDelete: CASCADE
+
+        - createIndex:
+            tableName: refresh_session
+            indexName: refresh_session_user_idx
+            columns:
+              - column:
+                  name: user_id
+
+        - sql:
+            sql: |
+              ALTER TABLE app_user ADD CONSTRAINT chk_app_user_role CHECK (role IN ('ADMIN', 'USER'));

@@ -21,6 +21,11 @@ dependencies {
   implementation("org.springframework:spring-webmvc:6.2.19")
   implementation("org.springframework.graphql:spring-graphql:1.4.6")
 
+  implementation("org.springframework.security:spring-security-config:6.5.10")
+  implementation("org.springframework.security:spring-security-web:6.5.10")
+  implementation("org.springframework.security:spring-security-oauth2-resource-server:6.5.10")
+  implementation("org.springframework.security:spring-security-oauth2-jose:6.5.10")
+
   implementation("jakarta.persistence:jakarta.persistence-api:3.1.0")
 
   implementation("org.eclipse.persistence:org.eclipse.persistence.jpa:4.0.8")

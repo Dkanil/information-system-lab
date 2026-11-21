@@ -3,12 +3,16 @@ import { listObjects } from "./api.js";
 import { Actions, ErrorMessage, Pager, RouteTable } from "./components.jsx";
 import Editor from "./Editor.jsx";
 import Operations from "./Operations.jsx";
+import Auth from "./Auth.jsx";
+import Users from "./Users.jsx";
+import { restoreSession, signOut, subscribeToChanges } from "./auth.js";
 
 const sections = {
   routes: "Routes",
   coordinates: "Coordinates",
   locations: "Locations",
   operations: "Special operations",
+  users: "Users",
 };
 const currentSection = () =>
   Object.hasOwn(sections, location.hash.slice(2))
@@ -216,7 +220,9 @@ function ObjectList({ kind, version, onAction }) {
   );
 }
 
-export default function App() {
+function Workspace({ user, onSignedOut }) {
+  const [logoutError, setLogoutError] = useState(null);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [section, setSection] = useState(currentSection);
   const [version, setVersion] = useState(0);
   const [connected, setConnected] = useState(false);
@@ -228,16 +234,11 @@ export default function App() {
       setEditor(null);
     };
     window.addEventListener("hashchange", navigate);
-    const events = new EventSource("/api/events");
-    events.addEventListener("ready", () => {
-      setConnected(true);
-      changed();
-    });
-    events.addEventListener("changed", changed);
-    events.onerror = () => setConnected(false);
+    const abort = new AbortController();
+    subscribeToChanges(abort.signal, setConnected, changed);
     return () => {
       window.removeEventListener("hashchange", navigate);
-      events.close();
+      abort.abort();
     };
   }, []);
   const action = (kind, mode, id) => setEditor({ kind, mode, id });
@@ -249,7 +250,7 @@ export default function App() {
         </a>
         <p className="nav-label">WORKSPACE</p>
         <nav>
-          {Object.entries(sections).map(([key, label]) => (
+          {Object.entries(sections).filter(([key]) => key !== "users" || user.role === "ADMIN").map(([key, label]) => (
             <a
               key={key}
               className={section === key ? "active" : ""}
@@ -260,13 +261,25 @@ export default function App() {
             </a>
           ))}
         </nav>
+        <div className="account">
+          <p>{user.username} · {user.role}</p>
+          <button disabled={loggingOut} onClick={async () => {
+            setLoggingOut(true); setLogoutError(null);
+            try { await signOut(); onSignedOut(); }
+            catch (error) { setLogoutError(error); }
+            finally { setLoggingOut(false); }
+          }}>{loggingOut ? "Signing out…" : "Sign out"}</button>
+          <ErrorMessage error={logoutError} />
+        </div>
         <div className="sync" role="status">
           <span className={`dot ${connected ? "online" : ""}`} />
           {connected ? "Live updates connected" : "Reconnecting live updates…"}
         </div>
       </aside>
       <main>
-        {section === "operations" ? (
+        {section === "users" ? (
+          user.role === "ADMIN" ? <Users /> : <p>Administrator role required.</p>
+        ) : section === "operations" ? (
           <Operations version={version} onAction={action} onChanged={changed} />
         ) : (
           <ObjectList
@@ -292,4 +305,27 @@ export default function App() {
       )}
     </>
   );
+}
+
+export default function App() {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    const expired = () => setUser(null);
+    window.addEventListener("session-expired", expired);
+    setLoading(true);
+    restoreSession().then((user) => { if (active) { setUser(user); setError(null); } })
+      .catch((error) => { if (active && error.status !== 401) setError(error); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; window.removeEventListener("session-expired", expired); };
+  }, [attempt]);
+  if (loading) return <div className="auth-screen" role="status">Loading session…</div>;
+  if (error) return <div className="auth-screen"><div className="panel">
+    <ErrorMessage error={error} /><button onClick={() => { setError(null); setAttempt((value) => value + 1); }}>Retry</button>
+  </div></div>;
+  if (!user) return <Auth onSignedIn={setUser} />;
+  return <Workspace user={user} onSignedOut={() => setUser(null)} />;
 }

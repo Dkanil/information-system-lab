@@ -474,3 +474,16 @@ dd {
     flex-direction: column;
   }
 }
+
+.auth-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.auth-form {
+  display: grid;
+  gap: 18px;
+  width: min(420px, 100%);
+}
+.account { margin: 24px 12px; overflow-wrap: anywhere; }
