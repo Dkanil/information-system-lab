@@ -1,0 +1,53 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2026-11-21-01-00-route-import
+      author: dkanil
+      changes:
+        - createTable:
+            tableName: route_import
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  generationType: BY DEFAULT
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(8)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: added_count
+                  type: integer
+                  constraints:
+                    nullable: true
+
+        - addForeignKeyConstraint:
+            baseTableName: route_import
+            baseColumnNames: user_id
+            constraintName: fk_route_import_user_id
+            referencedTableName: app_user
+            referencedColumnNames: id
+
+        - createIndex:
+            tableName: route_import
+            indexName: route_import_user_id_idx
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: id
+
+        - sql:
+            sql: |
+              ALTER TABLE route_import ADD CONSTRAINT chk_route_import_result CHECK (
+                (status = 'SUCCESS' AND added_count IS NOT NULL AND added_count > 0)
+                OR (status = 'FAILED' AND added_count IS NULL)
+              );

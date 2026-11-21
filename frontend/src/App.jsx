@@ -4,6 +4,7 @@ import { Actions, ErrorMessage, Pager, RouteTable } from "./components.jsx";
 import Editor from "./Editor.jsx";
 import Operations from "./Operations.jsx";
 import Auth from "./Auth.jsx";
+import Imports from "./Imports.jsx";
 import Users from "./Users.jsx";
 import { restoreSession, signOut, subscribeToChanges } from "./auth.js";
 
@@ -12,6 +13,7 @@ const sections = {
   coordinates: "Coordinates",
   locations: "Locations",
   operations: "Special operations",
+  imports: "CSV import",
   users: "Users",
 };
 const currentSection = () =>
@@ -279,6 +281,8 @@ function Workspace({ user, onSignedOut }) {
       <main>
         {section === "users" ? (
           user.role === "ADMIN" ? <Users /> : <p>Administrator role required.</p>
+        ) : section === "imports" ? (
+          <Imports />
         ) : section === "operations" ? (
           <Operations version={version} onAction={action} onChanged={changed} />
         ) : (

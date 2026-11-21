@@ -2,7 +2,9 @@ package controller
 
 import org.springframework.http.MediaType
 import org.springframework.scheduling.annotation.Scheduled
-import org.springframework.transaction.event.TransactionalEventListener
+import org.springframework.context.event.EventListener
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
@@ -24,9 +26,18 @@ class ChangeController {
     return client
   }
 
-  @TransactionalEventListener(DataChanged::class)
+  @EventListener(DataChanged::class)
   fun changed() {
-    clients.forEach { send(it, "changed") }
+    // An import creates several objects per row. Refresh each client once after the whole commit.
+    if (TransactionSynchronizationManager.getSynchronizations().none { it is ChangeNotification }) {
+      TransactionSynchronizationManager.registerSynchronization(ChangeNotification())
+    }
+  }
+
+  private inner class ChangeNotification : TransactionSynchronization {
+    override fun afterCommit() {
+      clients.forEach { send(it, "changed") }
+    }
   }
 
   @Scheduled(fixedDelay = 25000)

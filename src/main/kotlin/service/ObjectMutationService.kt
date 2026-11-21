@@ -5,6 +5,7 @@ import dto.CoordinatesDto
 import dto.LocationDto
 import dto.RouteDto
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 
 @Service
@@ -13,10 +14,10 @@ class ObjectMutationService(
   private val coordinates: CoordinatesService,
   private val locations: LocationService
 ) {
-  @Transactional
+  @Transactional(isolation = Isolation.SERIALIZABLE)
   fun createRoute(input: RouteDto) = routes.findById(routes.create(input).valueOrThrow().toInt()).valueOrThrow()
 
-  @Transactional
+  @Transactional(isolation = Isolation.SERIALIZABLE)
   fun updateRoute(id: Int, input: RouteDto): domain.Route {
     routes.update(id, input).valueOrThrow()
     return routes.findById(id).valueOrThrow()

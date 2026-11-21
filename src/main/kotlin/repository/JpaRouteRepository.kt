@@ -34,6 +34,15 @@ class JpaRouteRepository(private val entityManager: EntityManager, private val a
 
   override fun findById(id: Int): RouteEntity? = entityManager.find(RouteEntity::class.java, id)?.takeIf { access.canAccess(it.ownerId) }
 
+  override fun nameExists(name: String, exceptId: Int?): Boolean {
+    val exclusion = if (exceptId == null) "" else " AND r.id <> :id"
+    val query = entityManager.createQuery(
+      "SELECT r.id FROM RouteEntity r WHERE r.name = :name$exclusion", Int::class.javaObjectType
+    ).setParameter("name", name).setMaxResults(1)
+    if (exceptId != null) query.setParameter("id", exceptId)
+    return query.resultList.isNotEmpty()
+  }
+
   override fun count(): Long = entityManager.createQuery(
     "SELECT COUNT(r) FROM RouteEntity r WHERE ${access.ownerFilter("r")}", Long::class.javaObjectType
   ).singleResult

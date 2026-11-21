@@ -44,30 +44,30 @@ class RouteService(
     return SuccessResult(entity.toDto())
   }
 
-  @Transactional
+  @Transactional(isolation = Isolation.SERIALIZABLE)
   fun create(data: RouteDto): ActionResult<Long> {
-    validate(data)?.let { return it }
+    validate(data, null)?.let { return it }
     val id = repository.create(data)
     events.publishEvent(DataChanged)
     return SuccessResult(id)
   }
 
-  @Transactional
+  @Transactional(isolation = Isolation.SERIALIZABLE)
   fun update(id: Int, data: RouteDto): ActionResult<Long> {
-    validate(data)?.let { return it }
+    validate(data, id)?.let { return it }
     val updatedId = repository.update(id, data)
     events.publishEvent(DataChanged)
     return SuccessResult(updatedId)
   }
 
-  @Transactional
+  @Transactional(isolation = Isolation.SERIALIZABLE)
   fun delete(id: Int): ActionResult<Long> {
     val deletedId = repository.deleteById(id)
     events.publishEvent(DataChanged)
     return SuccessResult(deletedId)
   }
 
-  @Transactional
+  @Transactional(isolation = Isolation.SERIALIZABLE)
   fun deleteOneByRating(rating: Double): ActionResult<Long> {
     val id = repository.deleteOneByRating(rating)
     events.publishEvent(DataChanged)
@@ -98,7 +98,7 @@ class RouteService(
     return SuccessResult(Page(items.take(limit).map { it.toDto() }, offset, limit, items.size > limit))
   }
 
-  private fun validate(data: RouteDto): ErrorResult? {
+  private fun validate(data: RouteDto, exceptId: Int?): ErrorResult? {
     val errors = mutableListOf<String>()
     if (data.name.isEmpty() || data.name.length > 255) {
       errors.add("Name must contain 1 to 255 characters")
@@ -114,7 +114,11 @@ class RouteService(
     if (coordinates.findById(data.coordinatesId) == null) {
       return ErrorResult(listOf("Coordinates with id=${data.coordinatesId} not found"), ErrorType.VALIDATION)
     }
-    return validateLocations(data.fromId, data.toId)
+    validateLocations(data.fromId, data.toId)?.let { return it }
+    if (repository.nameExists(data.name, exceptId)) {
+      return ErrorResult(listOf("Route name is already in use"), ErrorType.CONFLICT)
+    }
+    return null
   }
 
   private fun validateLocations(fromId: Long, toId: Long): ErrorResult? {

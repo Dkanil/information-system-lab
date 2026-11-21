@@ -11,6 +11,8 @@ interface RouteRepository {
 
   fun findById(id: Int): RouteEntity?
 
+  fun nameExists(name: String, exceptId: Int?): Boolean
+
   fun create(data: RouteDto): Long
 
   fun update(id: Int, data: RouteDto): Long

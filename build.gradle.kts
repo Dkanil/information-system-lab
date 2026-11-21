@@ -34,6 +34,7 @@ dependencies {
 
   implementation("org.liquibase:liquibase-core:4.33.0")
 
+  implementation("com.opencsv:opencsv:5.11.2")
   implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.22.3")
 
   implementation("org.jetbrains.kotlin:kotlin-reflect")
