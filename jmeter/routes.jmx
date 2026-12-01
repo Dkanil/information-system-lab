@@ -1,48 +1,360 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version="1.0" encoding="UTF-8"?>
 <jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
   <hashTree>
-    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="Route transaction isolation" enabled="true">
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="Route transaction isolation">
       <boolProp name="TestPlan.tearDown_on_shutdown">true</boolProp>
       <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments">
-        <collectionProp name="Arguments.arguments" />
+        <collectionProp name="Arguments.arguments">
+          <elementProp name="BASE_URL" elementType="Argument">
+            <stringProp name="Argument.name">BASE_URL</stringProp>
+            <stringProp name="Argument.value">http://localhost:8080</stringProp>
+            <stringProp name="Argument.desc">URL бэкенда</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="JMETER_OWNER_USERNAME" elementType="Argument">
+            <stringProp name="Argument.name">JMETER_OWNER_USERNAME</stringProp>
+            <stringProp name="Argument.value">aaa</stringProp>
+            <stringProp name="Argument.desc">Обычный пользователь</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="JMETER_OWNER_PASSWORD" elementType="Argument">
+            <stringProp name="Argument.name">JMETER_OWNER_PASSWORD</stringProp>
+            <stringProp name="Argument.value">aaaaaaaa</stringProp>
+            <stringProp name="Argument.desc">Пароль обычного пользователя</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="JMETER_ADMIN_USERNAME" elementType="Argument">
+            <stringProp name="Argument.name">JMETER_ADMIN_USERNAME</stringProp>
+            <stringProp name="Argument.value">admin</stringProp>
+            <stringProp name="Argument.desc">Администратор</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="JMETER_ADMIN_PASSWORD" elementType="Argument">
+            <stringProp name="Argument.name">JMETER_ADMIN_PASSWORD</stringProp>
+            <stringProp name="Argument.value">adminadmin</stringProp>
+            <stringProp name="Argument.desc">Пароль администратора</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+        </collectionProp>
       </elementProp>
     </TestPlan>
     <hashTree>
-      <SetupThreadGroup guiclass="SetupThreadGroupGui" testclass="SetupThreadGroup" testname="Prepare accounts and routes" enabled="true">
+      <ResultCollector guiclass="ViewResultsFullVisualizer" testclass="ResultCollector" testname="View Results Tree" enabled="true">
+        <boolProp name="ResultCollector.error_logging">false</boolProp>
+        <objProp>
+          <name>saveConfig</name>
+          <value class="SampleSaveConfiguration">
+            <time>true</time>
+            <latency>true</latency>
+            <timestamp>true</timestamp>
+            <success>true</success>
+            <label>true</label>
+            <code>true</code>
+            <message>true</message>
+            <threadName>true</threadName>
+            <dataType>true</dataType>
+            <encoding>false</encoding>
+            <assertions>true</assertions>
+            <subresults>true</subresults>
+            <responseData>false</responseData>
+            <samplerData>false</samplerData>
+            <xml>false</xml>
+            <fieldNames>true</fieldNames>
+            <responseHeaders>false</responseHeaders>
+            <requestHeaders>false</requestHeaders>
+            <responseDataOnError>false</responseDataOnError>
+            <saveAssertionResultsFailureMessage>true</saveAssertionResultsFailureMessage>
+            <assertionsResultsToSave>0</assertionsResultsToSave>
+            <bytes>true</bytes>
+          </value>
+        </objProp>
+        <stringProp name="filename" />
+      </ResultCollector>
+      <hashTree/>
+      <ResultCollector guiclass="SummaryReport" testclass="ResultCollector" testname="Summary Report" enabled="true">
+        <boolProp name="ResultCollector.error_logging">false</boolProp>
+        <objProp>
+          <name>saveConfig</name>
+          <value class="SampleSaveConfiguration">
+            <time>true</time>
+            <latency>true</latency>
+            <timestamp>true</timestamp>
+            <success>true</success>
+            <label>true</label>
+            <code>true</code>
+            <message>true</message>
+            <threadName>true</threadName>
+            <dataType>true</dataType>
+            <encoding>false</encoding>
+            <assertions>true</assertions>
+            <subresults>true</subresults>
+            <responseData>false</responseData>
+            <samplerData>false</samplerData>
+            <xml>false</xml>
+            <fieldNames>true</fieldNames>
+            <responseHeaders>false</responseHeaders>
+            <requestHeaders>false</requestHeaders>
+            <responseDataOnError>false</responseDataOnError>
+            <saveAssertionResultsFailureMessage>true</saveAssertionResultsFailureMessage>
+            <assertionsResultsToSave>0</assertionsResultsToSave>
+            <bytes>true</bytes>
+          </value>
+        </objProp>
+        <stringProp name="filename" />
+      </ResultCollector>
+      <hashTree/>
+      <SetupThreadGroup guiclass="SetupThreadGroupGui" testclass="SetupThreadGroup" testname="Prepare accounts and routes">
+        <intProp name="ThreadGroup.num_threads">1</intProp>
+        <intProp name="ThreadGroup.ramp_time">0</intProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
         <stringProp name="ThreadGroup.on_sample_error">stopthread</stringProp>
         <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController">
-          <boolProp name="LoopController.continue_forever">false</boolProp>
           <stringProp name="LoopController.loops">1</stringProp>
+          <boolProp name="LoopController.continue_forever">false</boolProp>
         </elementProp>
-        <stringProp name="ThreadGroup.num_threads">1</stringProp>
-        <stringProp name="ThreadGroup.ramp_time">0</stringProp>
       </SetupThreadGroup>
       <hashTree>
         <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Import valid CSV, verify rollback and update the shared route" enabled="true">
           <stringProp name="scriptLanguage">groovy</stringProp>
           <stringProp name="parameters">setup</stringProp>
-          <stringProp name="filename">jmeter/routes.groovy</stringProp>
           <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="script">import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.time.Duration
+import java.util.concurrent.ConcurrentHashMap
+
+class RouteIsolationScenario {
+    static void execute(Map bindings) {
+        // Shared only within this JMeter engine. Each run gets its own route names.
+        def key = &apos;routeLab.scenario&apos;
+        def phase = bindings.Parameters.trim()
+        def props = bindings.props
+        def vars = bindings.vars
+        if (phase == &apos;setup&apos;) {
+            props.put(key, new ConcurrentHashMap([prefix: &apos;jm-&apos; + UUID.randomUUID(),
+                base: (props.getProperty(&apos;baseUrl&apos;) ?: vars.get(&apos;BASE_URL&apos;)?.trim() ?: &apos;http://localhost:8080&apos;)
+                    .replaceAll(&apos;/+$&apos;, &apos;&apos;),
+                tokens: [:], fixtures: [:], results: new ConcurrentHashMap()]))
+        }
+        def run = props.get(key)
+        def json = new JsonSlurper()
+        HttpClient client
+        def post = { path, token, type, body -&gt;
+            if (client == null) client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()
+            def builder = HttpRequest.newBuilder(URI.create(run.base + path)).timeout(Duration.ofSeconds(30))
+                .header(&apos;Content-Type&apos;, type).header(&apos;X-Requested-With&apos;, &apos;RouteManager&apos;)
+            if (token) builder.header(&apos;Authorization&apos;, &quot;Bearer $token&quot;)
+            def response = client.send(builder.POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+                HttpResponse.BodyHandlers.ofString())
+            [status: response.statusCode(), body: json.parseText(response.body())]
+        }
+        def graphql = { query, variables, actor = &apos;admin&apos; -&gt;
+            def r = post(&apos;/graphql&apos;, run.tokens[actor], &apos;application/json&apos;, JsonOutput.toJson([query: query, variables: variables]))
+            assert r.status == 200 &amp;&amp; !r.body.errors : &quot;GraphQL: HTTP $r.status, $r.body.errors&quot;
+            r.body.data
+        }
+        def selectRoutes = {
+            def page = graphql(&apos;query($name:String!){routes(filter:{name:$name},limit:100){items{id name rating coordinates{id} from{id} to{id}} hasNext}}&apos;,
+                [name: run.prefix]).routes
+            assert !page.hasNext
+            page.items
+        }
+        // The independent lab database is idle during setup. Compare IDs to detect orphaned children.
+        def childIds = { field -&gt;
+            def query = &apos;query($offset:Int!){&apos; + field + &apos;(offset:$offset,limit:100){items{id} hasNext}}&apos;
+            def ids = [] as Set
+            int offset = 0
+            while (true) {
+                def page = graphql(query, [offset: offset], &apos;owner&apos;)[field]
+                ids.addAll(page.items*.id)
+                if (!page.hasNext) return ids
+                offset += 100
+            }
+        }
+        def header = &apos;name,coordinates.x,coordinates.y,from.x,from.y,from.z,from.name,to.x,to.y,to.z,to.name,distance,rating,coordinates.id,from.id,to.id&apos;
+        def row = { name, rating -&gt; &quot;$run.prefix-$name,1,2,1,2,3,Start,4,5,6,Finish,10,$rating,,,&quot; }
+        def input = { fixture, name, rating -&gt;
+            [coordinatesId: fixture.coordinates.id, fromId: fixture.from.id, toId: fixture.to.id,
+                name: name, distance: 10, rating: rating]
+        }
+        def create = &apos;mutation($input:RouteInput!){createRoute(input:$input){id name}}&apos;
+        def update = &apos;mutation($id:ID!,$input:RouteInput!){updateRoute(id:$id,input:$input){id rating}}&apos;
+        def delete = &apos;mutation($id:ID!){deleteRoute(id:$id)}&apos;
+
+        def performPhase = {
+            switch (phase) {
+                case &apos;setup&apos;:
+                    def userIds = []
+                    [&apos;owner&apos;, &apos;admin&apos;].each { actor -&gt;
+                        def account = &apos;JMETER_&apos; + actor.toUpperCase(Locale.ROOT)
+                        def username = vars.get(account + &apos;_USERNAME&apos;)?.trim() ?: System.getenv(account + &apos;_USERNAME&apos;)
+                        def password = vars.get(account + &apos;_PASSWORD&apos;) ?: System.getenv(account + &apos;_PASSWORD&apos;)
+                        if (!username || !password) {
+                            throw new IllegalArgumentException(
+                                &quot;Fill in &quot; + account + &quot;_USERNAME and &quot; + account + &quot;_PASSWORD in the test plan&quot;)
+                        }
+                        def login = post(&apos;/api/auth/login&apos;, null, &apos;application/json&apos;, JsonOutput.toJson([username: username, password: password]))
+                        // Never include login responses or credentials in assertion messages.
+                        if (login.status != 200 || !login.body.accessToken) throw new IllegalStateException(&quot;Login failed for $actor: HTTP $login.status&quot;)
+                        if (actor == &apos;admin&apos; &amp;&amp; login.body.user.role != &apos;ADMIN&apos;) throw new IllegalStateException(&apos;Second account must be ADMIN&apos;)
+                        run.tokens[actor] = login.body.accessToken
+                        userIds &lt;&lt; login.body.user.id
+                    }
+                    assert userIds.toSet().size() == 2 : &apos;Two distinct accounts are required&apos;
+                    [&apos;owner&apos;, &apos;admin&apos;].each { actor -&gt;
+                        def records = [row(actor, 1)]
+                        if (actor == &apos;owner&apos;) records &lt;&lt; row(&apos;shared&apos;, 1)
+                        def imported = post(&apos;/api/imports&apos;, run.tokens[actor], &apos;text/csv&apos;, ([header] + records).join(&apos;\n&apos;))
+                        assert imported.status == 200 &amp;&amp; imported.body.addedCount == records.size() : &quot;Valid CSV failed for $actor&quot;
+                    }
+                    def coordinatesBefore = childIds(&apos;coordinates&apos;)
+                    def locationsBefore = childIds(&apos;locations&apos;)
+                    def invalid = post(&apos;/api/imports&apos;, run.tokens.owner, &apos;text/csv&apos;,
+                        [header, row(&apos;rollback&apos;, 1), row(&apos;invalid&apos;, 0)].join(&apos;\n&apos;))
+                    assert invalid.status == 400 &amp;&amp; invalid.body.message.contains(&apos;CSV record 2&apos;)
+                    assert childIds(&apos;coordinates&apos;) == coordinatesBefore : &apos;Rolled-back CSV changed coordinates&apos;
+                    assert childIds(&apos;locations&apos;) == locationsBefore : &apos;Rolled-back CSV changed locations&apos;
+                    def items = selectRoutes()
+                    assert items*.name.sort() == [&apos;admin&apos;, &apos;owner&apos;, &apos;shared&apos;].collect { &quot;$run.prefix-$it&quot;.toString() }.sort() : &apos;Unexpected routes after the two imports and rollback&apos;
+                    items.each { run.fixtures[it.name.substring(run.prefix.size() + 1)] = it }
+                    def shared = run.fixtures.shared
+                    def edited = graphql(update, [id: shared.id, input: input(shared, shared.name, 2)], &apos;owner&apos;).updateRoute
+                    assert edited.id == shared.id &amp;&amp; edited.rating == 2
+                    assert selectRoutes().find { it.id == shared.id }.rating == 2
+                    run.ready = true
+                    break
+
+                case &apos;prepare&apos;:
+                    assert run.ready : &apos;Setup failed&apos;
+                    def actor = bindings.ctx.threadNum == 0 ? &apos;owner&apos; : &apos;admin&apos;
+                    def shared = run.fixtures.shared
+                    vars.put(&apos;actor&apos;, actor)
+                    vars.put(&apos;token&apos;, run.tokens[actor])
+                    vars.put(&apos;endpoint&apos;, run.base + &apos;/graphql&apos;)
+                    vars.put(&apos;createBody&apos;, JsonOutput.toJson([query: create,
+                        variables: [input: input(run.fixtures[actor], run.prefix + &apos;-duplicate&apos;, 1)]]))
+                    def mutation = actor == &apos;owner&apos; ?
+                        [query: update, variables: [id: shared.id, input: input(shared, shared.name, 3)]] :
+                        [query: delete, variables: [id: shared.id]]
+                    vars.put(&apos;changeBody&apos;, JsonOutput.toJson(mutation))
+                    break
+
+                case &apos;create&apos;:
+                case &apos;change&apos;:
+                    // A 409 (or a 404 after a committed delete) is a valid outcome only with the matching GraphQL error.
+                    def actor = vars.get(&apos;actor&apos;)
+                    def sample = bindings.prev
+                    def code = sample.responseCode
+                    def body = json.parseText(sample.responseDataAsString)
+                    def errors = body.errors
+                    if (code == &apos;200&apos;) {
+                        assert !errors
+                        if (phase == &apos;create&apos;) {
+                            assert body.data.createRoute.id &amp;&amp; body.data.createRoute.name == run.prefix + &apos;-duplicate&apos; : &apos;Wrong created route&apos;
+                            run.results[&quot;created-$actor&quot;.toString()] = body.data.createRoute.id
+                        } else if (actor == &apos;owner&apos;) {
+                            assert body.data.updateRoute.id == run.fixtures.shared.id &amp;&amp; body.data.updateRoute.rating == 3 : &apos;Wrong updated route&apos;
+                        } else {
+                            assert body.data.deleteRoute == run.fixtures.shared.id : &apos;Wrong deleted route&apos;
+                        }
+                    } else {
+                        def missing = phase == &apos;change&apos; &amp;&amp; actor == &apos;owner&apos; &amp;&amp; code == &apos;404&apos;
+                        assert code == &apos;409&apos; || missing : &quot;Unexpected HTTP $code&quot;
+                        assert errors &amp;&amp; errors.every { it.extensions.code == (missing ? &apos;NOT_FOUND&apos; : &apos;CONFLICT&apos;) }
+                        sample.successful = true
+                    }
+                    run.results[&quot;$phase-$actor&quot;.toString()] = code
+                    break
+
+                case &apos;verify&apos;:
+                    assert run.ready : &apos;Setup failed&apos;
+                    def results = run.results
+                    assert [results[&apos;create-owner&apos;], results[&apos;create-admin&apos;]].sort() == [&apos;200&apos;, &apos;409&apos;] : &quot;Duplicate race: $results&quot;
+                    def items = selectRoutes()
+                    def duplicate = items.findAll { it.name == run.prefix + &apos;-duplicate&apos; }
+                    def winner = results[&apos;create-owner&apos;] == &apos;200&apos; ? &apos;owner&apos; : &apos;admin&apos;
+                    assert duplicate.size() == 1 &amp;&amp; duplicate[0].id == results[&quot;created-$winner&quot;.toString()]
+                    def edited = results[&apos;change-owner&apos;]
+                    def removed = results[&apos;change-admin&apos;]
+                    def shared = items.find { it.id == run.fixtures.shared.id }
+                    if (removed == &apos;200&apos;) {
+                        assert edited in [&apos;200&apos;, &apos;404&apos;, &apos;409&apos;]
+                        assert shared == null : &apos;Deleted route is still visible&apos;
+                    } else {
+                        assert removed == &apos;409&apos; &amp;&amp; edited == &apos;200&apos;
+                        assert shared?.rating == 3 : &apos;Committed update is missing&apos;
+                        assert graphql(delete, [id: shared.id]).deleteRoute == shared.id
+                    }
+                    def summary = &apos;create(owner/admin)=%s/%s; update/delete=%s/%s&apos;.formatted(
+                        results[&apos;create-owner&apos;], results[&apos;create-admin&apos;], edited, removed)
+                    bindings.SampleResult.responseMessage = summary
+                    bindings.SampleResult.setResponseData(summary, &apos;UTF-8&apos;)
+                    break
+
+                case &apos;cleanup&apos;:
+                    try {
+                        if (run.tokens.admin) {
+                            // Only remove objects found under this run&apos;s UUID, plus their freshly imported children.
+                            def items = selectRoutes()
+                            def fixtures = (run.fixtures.values().toList() + items)
+                            items.each { graphql(delete, [id: it.id]) }
+                            fixtures.collect { it.coordinates.id }.unique().each {
+                                graphql(&apos;mutation($id:ID!){deleteCoordinates(id:$id)}&apos;, [id: it])
+                            }
+                            fixtures.collectMany { [it.from.id, it.to.id] }.unique().each {
+                                graphql(&apos;mutation($id:ID!){deleteLocation(id:$id)}&apos;, [id: it])
+                            }
+                        }
+                    } finally {
+                        props.remove(key)
+                        props.remove(&apos;routeLab.scenarioRunner&apos;)
+                    }
+                    break
+
+                default:
+                    throw new IllegalArgumentException(&quot;Unknown phase: $phase&quot;)
+            }
+        }
+        try {
+            performPhase()
+        } catch (AssertionError failure) {
+            throw new IllegalStateException(failure.message, failure)
+        }
+    }
+}
+
+props.put(&apos;routeLab.scenarioRunner&apos;, RouteIsolationScenario)
+RouteIsolationScenario.execute(binding.variables)
+return null</stringProp>
+          <stringProp name="filename"></stringProp>
         </JSR223Sampler>
-        <hashTree />
+        <hashTree/>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Owner and administrator" enabled="true">
+        <intProp name="ThreadGroup.num_threads">2</intProp>
+        <intProp name="ThreadGroup.ramp_time">0</intProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
         <stringProp name="ThreadGroup.on_sample_error">stopthread</stringProp>
         <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController">
-          <boolProp name="LoopController.continue_forever">false</boolProp>
           <stringProp name="LoopController.loops">1</stringProp>
+          <boolProp name="LoopController.continue_forever">false</boolProp>
         </elementProp>
-        <stringProp name="ThreadGroup.num_threads">2</stringProp>
-        <stringProp name="ThreadGroup.ramp_time">0</stringProp>
       </ThreadGroup>
       <hashTree>
         <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Prepare authenticated mutations" enabled="true">
           <stringProp name="scriptLanguage">groovy</stringProp>
           <stringProp name="parameters">prepare</stringProp>
-          <stringProp name="filename">jmeter/routes.groovy</stringProp>
           <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="script">def scenario = props.get(&apos;routeLab.scenarioRunner&apos;)
+if (scenario == null) throw new IllegalStateException(&apos;Scenario setup did not initialize&apos;)
+scenario.execute(binding.variables)
+return null</stringProp>
+          <stringProp name="filename"></stringProp>
         </JSR223Sampler>
-        <hashTree />
+        <hashTree/>
         <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="GraphQL headers" enabled="true">
           <collectionProp name="HeaderManager.headers">
             <elementProp name="" elementType="Header">
@@ -55,9 +367,16 @@
             </elementProp>
           </collectionProp>
         </HeaderManager>
-        <hashTree />
+        <hashTree/>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Create routes with the same name" enabled="true">
-          <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments">
+          <intProp name="HTTPSampler.connect_timeout">10000</intProp>
+          <intProp name="HTTPSampler.response_timeout">30000</intProp>
+          <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+          <stringProp name="HTTPSampler.path">${endpoint}</stringProp>
+          <stringProp name="HTTPSampler.method">POST</stringProp>
+          <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+          <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+          <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
             <collectionProp name="Arguments.arguments">
               <elementProp name="" elementType="HTTPArgument">
                 <boolProp name="HTTPArgument.always_encode">false</boolProp>
@@ -66,30 +385,34 @@
               </elementProp>
             </collectionProp>
           </elementProp>
-          <stringProp name="HTTPSampler.path">${endpoint}</stringProp>
-          <stringProp name="HTTPSampler.method">POST</stringProp>
-          <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
-          <stringProp name="HTTPSampler.connect_timeout">10000</stringProp>
-          <stringProp name="HTTPSampler.response_timeout">30000</stringProp>
-          <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
-          <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
         </HTTPSamplerProxy>
         <hashTree>
           <SyncTimer guiclass="TestBeanGUI" testclass="SyncTimer" testname="Release both users together" enabled="true">
             <intProp name="groupSize">2</intProp>
             <longProp name="timeoutInMs">15000</longProp>
           </SyncTimer>
-          <hashTree />
+          <hashTree/>
           <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Check HTTP status and GraphQL result" enabled="true">
             <stringProp name="scriptLanguage">groovy</stringProp>
             <stringProp name="parameters">create</stringProp>
-            <stringProp name="filename">jmeter/routes.groovy</stringProp>
             <stringProp name="cacheKey">true</stringProp>
+            <stringProp name="script">def scenario = props.get(&apos;routeLab.scenarioRunner&apos;)
+if (scenario == null) throw new IllegalStateException(&apos;Scenario setup did not initialize&apos;)
+scenario.execute(binding.variables)
+return null</stringProp>
+            <stringProp name="filename"></stringProp>
           </JSR223Assertion>
-          <hashTree />
+          <hashTree/>
         </hashTree>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Update and delete the same route" enabled="true">
-          <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments">
+          <intProp name="HTTPSampler.connect_timeout">10000</intProp>
+          <intProp name="HTTPSampler.response_timeout">30000</intProp>
+          <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+          <stringProp name="HTTPSampler.path">${endpoint}</stringProp>
+          <stringProp name="HTTPSampler.method">POST</stringProp>
+          <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+          <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+          <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
             <collectionProp name="Arguments.arguments">
               <elementProp name="" elementType="HTTPArgument">
                 <boolProp name="HTTPArgument.always_encode">false</boolProp>
@@ -98,53 +421,59 @@
               </elementProp>
             </collectionProp>
           </elementProp>
-          <stringProp name="HTTPSampler.path">${endpoint}</stringProp>
-          <stringProp name="HTTPSampler.method">POST</stringProp>
-          <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
-          <stringProp name="HTTPSampler.connect_timeout">10000</stringProp>
-          <stringProp name="HTTPSampler.response_timeout">30000</stringProp>
-          <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
-          <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
         </HTTPSamplerProxy>
         <hashTree>
           <SyncTimer guiclass="TestBeanGUI" testclass="SyncTimer" testname="Release both users together" enabled="true">
             <intProp name="groupSize">2</intProp>
             <longProp name="timeoutInMs">15000</longProp>
           </SyncTimer>
-          <hashTree />
+          <hashTree/>
           <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Check HTTP status and GraphQL result" enabled="true">
             <stringProp name="scriptLanguage">groovy</stringProp>
             <stringProp name="parameters">change</stringProp>
-            <stringProp name="filename">jmeter/routes.groovy</stringProp>
             <stringProp name="cacheKey">true</stringProp>
+            <stringProp name="script">def scenario = props.get(&apos;routeLab.scenarioRunner&apos;)
+if (scenario == null) throw new IllegalStateException(&apos;Scenario setup did not initialize&apos;)
+scenario.execute(binding.variables)
+return null</stringProp>
+            <stringProp name="filename"></stringProp>
           </JSR223Assertion>
-          <hashTree />
+          <hashTree/>
         </hashTree>
       </hashTree>
       <PostThreadGroup guiclass="PostThreadGroupGui" testclass="PostThreadGroup" testname="Check committed data and clean up" enabled="true">
+        <intProp name="ThreadGroup.num_threads">1</intProp>
+        <intProp name="ThreadGroup.ramp_time">0</intProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
         <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
         <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController">
-          <boolProp name="LoopController.continue_forever">false</boolProp>
           <stringProp name="LoopController.loops">1</stringProp>
+          <boolProp name="LoopController.continue_forever">false</boolProp>
         </elementProp>
-        <stringProp name="ThreadGroup.num_threads">1</stringProp>
-        <stringProp name="ThreadGroup.ramp_time">0</stringProp>
       </PostThreadGroup>
       <hashTree>
         <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Verify uniqueness and final state" enabled="true">
           <stringProp name="scriptLanguage">groovy</stringProp>
           <stringProp name="parameters">verify</stringProp>
-          <stringProp name="filename">jmeter/routes.groovy</stringProp>
           <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="script">def scenario = props.get(&apos;routeLab.scenarioRunner&apos;)
+if (scenario == null) throw new IllegalStateException(&apos;Scenario setup did not initialize&apos;)
+scenario.execute(binding.variables)
+return null</stringProp>
+          <stringProp name="filename"></stringProp>
         </JSR223Sampler>
-        <hashTree />
+        <hashTree/>
         <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Remove routes and related objects created by this run" enabled="true">
           <stringProp name="scriptLanguage">groovy</stringProp>
           <stringProp name="parameters">cleanup</stringProp>
-          <stringProp name="filename">jmeter/routes.groovy</stringProp>
           <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="script">def scenario = props.get(&apos;routeLab.scenarioRunner&apos;)
+if (scenario == null) throw new IllegalStateException(&apos;Scenario setup did not initialize&apos;)
+scenario.execute(binding.variables)
+return null</stringProp>
+          <stringProp name="filename"></stringProp>
         </JSR223Sampler>
-        <hashTree />
+        <hashTree/>
       </hashTree>
     </hashTree>
   </hashTree>
