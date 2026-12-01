@@ -90,8 +90,10 @@ export default function Imports() {
           <option value="SKIP_INVALID">Skip the invalid record</option>
         </select>
       </label>
-      <p>Add route records below the template header. Each record includes both locations and the coordinates.
-        Distance and location names may be empty.</p>
+      <p>For each related object (coordinates, from, and to), fill in either its ID or the fields required
+        to create it. Leave the other columns for that object empty.</p>
+      <p>To create coordinates, enter x and y. To create a location, enter x, y, and z.
+        Location names and route distance are optional.</p>
       <button className="primary" disabled={uploading}>{uploading ? "Importing…" : "Import routes"}</button>
       <ErrorMessage error={uploadError} />
       {result && <div>

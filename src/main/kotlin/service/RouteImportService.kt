@@ -28,14 +28,14 @@ class RouteImportService(
 
   private fun importValidRecords(bytes: ByteArray): ImportResult {
     RouteImportCsv.validateStructure(bytes)
-    val stats = RouteImportCsv.foldRecords(bytes, ImportStats()) { stats, record, fields ->
+    val stats = RouteImportCsv.foldRecords(bytes, ImportStats()) { stats, row ->
       try {
-        writer.importRecord(record, fields)
+        writer.importRecord(row)
         stats.copy(addedCount = stats.addedCount + 1)
       } catch (error: InvalidImportRecord) {
         stats.copy(
           skippedCount = stats.skippedCount + 1,
-          errors = if (stats.errors.size < 20) stats.errors + ImportIssue(record, error.detail) else stats.errors
+          errors = if (stats.errors.size < 20) stats.errors + ImportIssue(row.number, error.detail) else stats.errors
         )
       }
     }

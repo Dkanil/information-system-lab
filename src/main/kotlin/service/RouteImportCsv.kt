@@ -15,22 +15,24 @@ internal class InvalidImportRecord(
   cause: Throwable? = null
 ) : ResponseStatusException(status, "CSV record $record: $detail", cause)
 
+class RouteImportRow internal constructor(val number: Int, val columns: List<String>, val values: Array<String>)
+
 internal object RouteImportCsv {
   val header = listOf("name", "coordinates.x", "coordinates.y", "from.x", "from.y", "from.z",
-    "from.name", "to.x", "to.y", "to.z", "to.name", "distance", "rating")
+    "from.name", "to.x", "to.y", "to.z", "to.name", "distance", "rating", "coordinates.id", "from.id", "to.id")
 
   fun validateStructure(bytes: ByteArray) {
-    readRecords(bytes) { records -> records.count() }
+    readRecords(bytes) { _, records -> records.count() }
   }
 
-  fun <T> foldRecords(bytes: ByteArray, initial: T, operation: (T, Int, Array<String>) -> T): T =
-    readRecords(bytes) { records ->
+  fun <T> foldRecords(bytes: ByteArray, initial: T, operation: (T, RouteImportRow) -> T): T =
+    readRecords(bytes) { columns, records ->
       records.foldIndexed(initial) { index, accumulator, fields ->
-        operation(accumulator, index + 2, fields)
+        operation(accumulator, RouteImportRow(index + 2, columns, fields))
       }
     }
 
-  private fun <T> readRecords(bytes: ByteArray, read: (Sequence<Array<String>>) -> T): T =
+  private fun <T> readRecords(bytes: ByteArray, read: (List<String>, Sequence<Array<String>>) -> T): T =
     InputStreamReader(bytes.inputStream(), Charsets.UTF_8.newDecoder()).buffered().use { csv ->
       CSVReaderBuilder(csv)
         .withCSVParser(RFC4180ParserBuilder().build())
@@ -44,10 +46,11 @@ internal object RouteImportCsv {
           } catch (error: CsvValidationException) {
             throw malformed(rows.recordsRead + 1, error)
           }
-          if (readNext()?.toList() != header) {
+          val columns = readNext()?.toList()
+          if (columns == null || (columns != header)) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Expected CSV header: ${header.joinToString(",")}")
           }
-          val result = read(generateSequence { readNext() })
+          val result = read(columns, generateSequence { readNext() })
           if (rows.recordsRead == 1L) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "CSV contains no routes")
           result
         }
