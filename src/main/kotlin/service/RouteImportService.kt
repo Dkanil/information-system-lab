@@ -1,9 +1,10 @@
 package service
 
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.interceptor.TransactionAspectSupport
 import repository.ImportRepository
-
-enum class ImportMode { ATOMIC, SKIP_INVALID }
 
 data class ImportIssue(val record: Int, val message: String)
 
@@ -21,18 +22,15 @@ class RouteImportService(
 ) {
   fun template(): String = RouteImportCsv.header.joinToString(",") + "\r\n"
 
-  fun importFile(bytes: ByteArray, mode: ImportMode = ImportMode.ATOMIC): ImportResult = when (mode) {
-    ImportMode.ATOMIC -> writer.importAll(bytes)
-    ImportMode.SKIP_INVALID -> importValidRecords(bytes)
-  }
-
-  private fun importValidRecords(bytes: ByteArray): ImportResult {
+  @Transactional(isolation = Isolation.SERIALIZABLE)
+  fun importFile(bytes: ByteArray): ImportResult {
     RouteImportCsv.validateStructure(bytes)
     val stats = RouteImportCsv.foldRecords(bytes, ImportStats()) { stats, row ->
       try {
         writer.importRecord(row)
         stats.copy(addedCount = stats.addedCount + 1)
       } catch (error: InvalidImportRecord) {
+        if (TransactionAspectSupport.currentTransactionStatus().isRollbackOnly) throw error
         stats.copy(
           skippedCount = stats.skippedCount + 1,
           errors = if (stats.errors.size < 20) stats.errors + ImportIssue(row.number, error.detail) else stats.errors

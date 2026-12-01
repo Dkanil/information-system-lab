@@ -13,31 +13,16 @@ import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.server.ResponseStatusException
-import repository.ImportRepository
 import java.sql.SQLException
 
 @Service
 class RouteImportWriter(
   private val coordinates: CoordinatesService,
   private val locations: LocationService,
-  private val routes: RouteService,
-  private val imports: ImportRepository
+  private val routes: RouteService
 ) {
-  @Transactional(isolation = Isolation.SERIALIZABLE, rollbackFor = [Exception::class])
-  fun importAll(bytes: ByteArray): ImportResult {
-    val count = RouteImportCsv.foldRecords(bytes, 0) { count, row ->
-      addRoute(row)
-      count + 1
-    }
-    return ImportResult(imports.record(count), count)
-  }
-
-  @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.SERIALIZABLE)
+  @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.READ_COMMITTED)
   fun importRecord(row: RouteImportRow) {
-    addRoute(row)
-  }
-
-  private fun addRoute(row: RouteImportRow) {
     val record = row.number
     if (row.values.size != row.columns.size) {
       throw InvalidImportRecord(record, "Expected ${row.columns.size} columns, found ${row.values.size}")

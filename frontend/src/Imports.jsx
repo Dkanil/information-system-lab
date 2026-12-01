@@ -63,7 +63,7 @@ export default function Imports() {
     setUploadError(null);
     setResult(null);
     try {
-      const data = await request(`/api/imports?mode=${encodeURIComponent(form.elements.mode.value)}`, {
+      const data = await request("/api/imports", {
         method: "POST", headers: { "Content-Type": "text/csv" }, body: form.elements.file.files[0],
       });
       setResult(data);
@@ -84,12 +84,6 @@ export default function Imports() {
         </button>
       </div>
       <ErrorMessage error={templateError} />
-      <label>On an invalid record
-        <select name="mode" defaultValue="ATOMIC" disabled={uploading}>
-          <option value="ATOMIC">Roll back the entire file</option>
-          <option value="SKIP_INVALID">Skip the invalid record</option>
-        </select>
-      </label>
       <p>For each related object (coordinates, from, and to), fill in either its ID or the fields required
         to create it. Leave the other columns for that object empty.</p>
       <p>To create coordinates, enter x and y. To create a location, enter x, y, and z.

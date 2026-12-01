@@ -8,7 +8,6 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.server.ResponseStatusException
 import repository.ImportRepository
-import service.ImportMode
 import service.ImportResult
 import service.RouteImportService
 
@@ -22,14 +21,11 @@ class ImportController(private val service: RouteImportService, private val impo
     .body(service.template())
 
   @PostMapping(consumes = ["text/csv"])
-  fun upload(
-    request: HttpServletRequest,
-    @RequestParam(defaultValue = "ATOMIC") mode: ImportMode
-  ): ImportResult = try {
+  fun upload(request: HttpServletRequest): ImportResult = try {
     val maxBytes = 5 * 1024 * 1024
     val bytes = request.inputStream.readNBytes(maxBytes + 1)
     if (bytes.size > maxBytes) throw ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "CSV exceeds 5 MiB")
-    service.importFile(bytes, mode)
+    service.importFile(bytes)
   } catch (error: Exception) {
     imports.record(null)
     throw error
