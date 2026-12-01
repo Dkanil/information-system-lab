@@ -49,8 +49,8 @@ def childIds = { field ->
         offset += 100
     }
 }
-def header = 'name,coordinates.x,coordinates.y,from.x,from.y,from.z,from.name,to.x,to.y,to.z,to.name,distance,rating'
-def row = { name, rating -> "${run.prefix}-${name},1,2,1,2,3,Start,4,5,6,Finish,10,${rating}" }
+def header = 'name,coordinates.x,coordinates.y,from.x,from.y,from.z,from.name,to.x,to.y,to.z,to.name,distance,rating,coordinates.id,from.id,to.id'
+def row = { name, rating -> "${run.prefix}-${name},1,2,1,2,3,Start,4,5,6,Finish,10,${rating},,," }
 def input = { fixture, name, rating ->
     [coordinatesId: fixture.coordinates.id, fromId: fixture.from.id, toId: fixture.to.id,
         name: name, distance: 10, rating: rating]
@@ -85,7 +85,7 @@ def performPhase = {
             def locationsBefore = childIds('locations')
             def invalid = post('/api/imports', run.tokens.owner, 'text/csv',
                 [header, row('rollback', 1), row('invalid', 0)].join('\n'))
-            assert invalid.status == 400 && invalid.body.message.contains('CSV record 3')
+            assert invalid.status == 400 && invalid.body.message.contains('CSV record 2')
             assert childIds('coordinates') == coordinatesBefore : 'Rolled-back CSV changed coordinates'
             assert childIds('locations') == locationsBefore : 'Rolled-back CSV changed locations'
             def items = selectRoutes()

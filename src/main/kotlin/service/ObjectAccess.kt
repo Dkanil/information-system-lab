@@ -17,7 +17,6 @@ class ObjectAccess {
 
   fun ownerFilter(alias: String): String = if (isAdmin) "1 = 1" else "$alias.ownerId = $userId"
 
-  // The ID comes exclusively from the server-validated authentication.
   private fun authentication() = SecurityContextHolder.getContext().authentication
     ?.takeIf { it.isAuthenticated && it.name.toLongOrNull() != null }
     ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required")

@@ -28,7 +28,6 @@ class ChangeController {
 
   @EventListener(DataChanged::class)
   fun changed() {
-    // An import creates several objects per row. Refresh each client once after the whole commit.
     if (TransactionSynchronizationManager.getSynchronizations().none { it is ChangeNotification }) {
       TransactionSynchronizationManager.registerSynchronization(ChangeNotification())
     }

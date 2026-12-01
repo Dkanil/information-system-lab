@@ -28,7 +28,7 @@ internal object RouteImportCsv {
   fun <T> foldRecords(bytes: ByteArray, initial: T, operation: (T, RouteImportRow) -> T): T =
     readRecords(bytes) { columns, records ->
       records.foldIndexed(initial) { index, accumulator, fields ->
-        operation(accumulator, RouteImportRow(index + 2, columns, fields))
+        operation(accumulator, RouteImportRow(index + 1, columns, fields))
       }
     }
 
@@ -42,9 +42,9 @@ internal object RouteImportCsv {
           fun readNext(): Array<String>? = try {
             rows.readNext()
           } catch (error: IOException) {
-            throw malformed(rows.recordsRead + 1, error)
+            throw malformed(rows.recordsRead, error)
           } catch (error: CsvValidationException) {
-            throw malformed(rows.recordsRead + 1, error)
+            throw malformed(rows.recordsRead, error)
           }
           val columns = readNext()?.toList()
           if (columns == null || (columns != header)) {
@@ -56,6 +56,8 @@ internal object RouteImportCsv {
         }
     }
 
-  private fun malformed(record: Long, cause: Exception) =
-    ResponseStatusException(HttpStatus.BAD_REQUEST, "CSV record $record: Malformed CSV or invalid UTF-8", cause)
+  private fun malformed(record: Long, cause: Exception): ResponseStatusException {
+    val position = if (record == 0L) "CSV header" else "CSV record $record"
+    return ResponseStatusException(HttpStatus.BAD_REQUEST, "$position: Malformed CSV or invalid UTF-8", cause)
+  }
 }
