@@ -1,24 +1,36 @@
 package controller
 
 import jakarta.servlet.http.HttpServletRequest
+import org.springframework.http.ContentDisposition
 import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
+import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.server.ResponseStatusException
 import repository.ImportRepository
+import service.ImportMode
 import service.ImportResult
 import service.RouteImportService
 
 @RestController
 @RequestMapping("/api/imports")
 class ImportController(private val service: RouteImportService, private val imports: ImportRepository) {
+  @GetMapping("/template")
+  fun template(): ResponseEntity<String> = ResponseEntity.ok()
+    .contentType(MediaType("text", "csv", Charsets.UTF_8))
+    .headers { it.contentDisposition = ContentDisposition.attachment().filename("routes-template.csv").build() }
+    .body(service.template())
+
   @PostMapping(consumes = ["text/csv"])
-  fun upload(request: HttpServletRequest): ImportResult = try {
+  fun upload(
+    request: HttpServletRequest,
+    @RequestParam(defaultValue = "ATOMIC") mode: ImportMode
+  ): ImportResult = try {
     val maxBytes = 5 * 1024 * 1024
     val bytes = request.inputStream.readNBytes(maxBytes + 1)
     if (bytes.size > maxBytes) throw ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "CSV exceeds 5 MiB")
-    service.importFile(bytes)
+    service.importFile(bytes, mode)
   } catch (error: Exception) {
-    // The data transaction has rolled back, so the failure needs its own transaction.
     imports.record(null)
     throw error
   }

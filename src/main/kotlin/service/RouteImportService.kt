@@ -1,84 +1,51 @@
 package service
 
-import com.opencsv.CSVReaderBuilder
-import com.opencsv.RFC4180ParserBuilder
-import domain.ActionException
-import domain.ErrorType
-import domain.valueOrThrow
-import dto.CoordinatesDto
-import dto.LocationDto
-import dto.RouteDto
-import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Isolation
-import org.springframework.transaction.annotation.Transactional
-import org.springframework.web.server.ResponseStatusException
 import repository.ImportRepository
-import java.io.IOException
-import java.io.InputStreamReader
 
-data class ImportResult(val id: Long, val addedCount: Int)
+enum class ImportMode { ATOMIC, SKIP_INVALID }
+
+data class ImportIssue(val record: Int, val message: String)
+
+data class ImportResult(
+  val id: Long,
+  val addedCount: Int,
+  val skippedCount: Int = 0,
+  val errors: List<ImportIssue> = emptyList()
+)
 
 @Service
 class RouteImportService(
-  private val coordinates: CoordinatesService,
-  private val locations: LocationService,
-  private val routes: RouteService,
+  private val writer: RouteImportWriter,
   private val imports: ImportRepository
 ) {
-  private val header = listOf("name", "coordinates.x", "coordinates.y", "from.x", "from.y", "from.z",
-    "from.name", "to.x", "to.y", "to.z", "to.name", "distance", "rating")
+  fun template(): String = RouteImportCsv.header.joinToString(",") + "\r\n"
 
-  @Transactional(isolation = Isolation.SERIALIZABLE, rollbackFor = [Exception::class])
-  fun importFile(bytes: ByteArray): ImportResult {
-    val csv = InputStreamReader(bytes.inputStream(), Charsets.UTF_8.newDecoder()).buffered()
-    var count = 0
-    try {
-      csv.mark(1)
-      if (csv.read() != 0xFEFF) csv.reset()
-      val reader = CSVReaderBuilder(csv)
-        .withCSVParser(RFC4180ParserBuilder().build())
-        .withVerifyReader(false)
-        .withMultilineLimit(1024)
-        .build()
-      reader.use { rows ->
-        if (rows.readNext()?.toList() != header) {
-          throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Expected CSV header: ${header.joinToString(",")}")
-        }
-        while (true) {
-          val fields = rows.readNext() ?: break
-          if (fields.size != header.size) invalid(count + 2, "Expected ${header.size} columns, found ${fields.size}")
-          addRoute(header.zip(fields).toMap(), count + 2)
-          count++
-        }
+  fun importFile(bytes: ByteArray, mode: ImportMode = ImportMode.ATOMIC): ImportResult = when (mode) {
+    ImportMode.ATOMIC -> writer.importAll(bytes)
+    ImportMode.SKIP_INVALID -> importValidRecords(bytes)
+  }
+
+  private fun importValidRecords(bytes: ByteArray): ImportResult {
+    RouteImportCsv.validateStructure(bytes)
+    val stats = RouteImportCsv.foldRecords(bytes, ImportStats()) { stats, record, fields ->
+      try {
+        writer.importRecord(record, fields)
+        stats.copy(addedCount = stats.addedCount + 1)
+      } catch (error: InvalidImportRecord) {
+        stats.copy(
+          skippedCount = stats.skippedCount + 1,
+          errors = if (stats.errors.size < 20) stats.errors + ImportIssue(record, error.detail) else stats.errors
+        )
       }
-    } catch (error: IOException) {
-      invalid(count + 2, "Malformed CSV or invalid UTF-8")
     }
-    if (count == 0) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "CSV contains no routes")
-    return ImportResult(imports.record(count), count)
+    val id = imports.record(stats.addedCount.takeIf { it > 0 })
+    return ImportResult(id, stats.addedCount, stats.skippedCount, stats.errors)
   }
 
-  private fun addRoute(fields: Map<String, String>, record: Int) {
-    fun value(key: String) = fields.getValue(key)
-    fun double(key: String) = value(key).toDoubleOrNull() ?: invalid(record, "Invalid number in $key")
-    fun long(key: String) = value(key).toLongOrNull() ?: invalid(record, "Invalid integer in $key")
-    fun location(prefix: String) = LocationDto(
-      long("$prefix.x"), value("$prefix.y").toFloatOrNull() ?: invalid(record, "Invalid number in $prefix.y"),
-      long("$prefix.z"), value("$prefix.name").ifEmpty { null }
-    )
-    try {
-      val coords = coordinates.create(CoordinatesDto(double("coordinates.x"), double("coordinates.y"))).valueOrThrow()
-      val from = locations.create(location("from")).valueOrThrow()
-      val to = locations.create(location("to")).valueOrThrow()
-      val distance = value("distance").takeIf { it.isNotEmpty() }?.let { double("distance") }
-      routes.create(RouteDto(value("name"), coords, from, to, distance, double("rating"))).valueOrThrow()
-    } catch (error: ActionException) {
-      val status = if (error.error.type == ErrorType.CONFLICT) HttpStatus.CONFLICT else HttpStatus.BAD_REQUEST
-      throw ResponseStatusException(status, "CSV record $record: ${error.message}", error)
-    }
-  }
-
-  private fun invalid(record: Int, message: String): Nothing =
-    throw ResponseStatusException(HttpStatus.BAD_REQUEST, "CSV record $record: $message")
+  private data class ImportStats(
+    val addedCount: Int = 0,
+    val skippedCount: Int = 0,
+    val errors: List<ImportIssue> = emptyList()
+  )
 }

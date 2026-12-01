@@ -13,7 +13,7 @@ class ImportRepository(private val em: EntityManager, private val access: Object
   fun record(addedCount: Int?): Long {
     val status = if (addedCount == null) "FAILED" else "SUCCESS"
     return (em.createNativeQuery(
-      "INSERT INTO route_import(user_id, status, added_count) VALUES (?1, ?2, ?3) RETURNING id"
+      "INSERT INTO route_import(user_id, status, added_count) VALUES (?1, ?2, CAST(?3 AS INTEGER)) RETURNING id"
     ).setParameter(1, access.userId).setParameter(2, status).setParameter(3, addedCount).singleResult as Number).toLong()
   }
 

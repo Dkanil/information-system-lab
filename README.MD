@@ -137,5 +137,6 @@ It proxies `/graphql`, `/graphiql`, `/docs` and `/api` to the backend.
 | `DATABASE_URL`      | JDBC URL for connection to PostgreSQL database | yes       |         |
 | `DATABASE_USERNAME` | Database username                              | yes       |         |
 | `DATABASE_PASSWORD` | Database password                              | yes       |         |
+| `JWT_SECRET`        | JWT secret, at least 32 characters length      | yes       |         |
 | `BACKEND_PORT`      | Backend HTTP port                              | no        | `8080`  |
 | `FRONTEND_PORT`     | Local frontend HTTP port                       | no        | `5173`  |
