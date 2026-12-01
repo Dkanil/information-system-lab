@@ -7,13 +7,12 @@ import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.server.ResponseStatusException
-import repository.ImportRepository
 import service.ImportResult
 import service.RouteImportService
 
 @RestController
 @RequestMapping("/api/imports")
-class ImportController(private val service: RouteImportService, private val imports: ImportRepository) {
+class ImportController(private val service: RouteImportService) {
   @GetMapping("/template")
   fun template(): ResponseEntity<String> = ResponseEntity.ok()
     .contentType(MediaType("text", "csv", Charsets.UTF_8))
@@ -27,12 +26,12 @@ class ImportController(private val service: RouteImportService, private val impo
     if (bytes.size > maxBytes) throw ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "CSV exceeds 5 MiB")
     service.importFile(bytes)
   } catch (error: Exception) {
-    imports.record(null)
+    service.recordFailure()
     throw error
   }
 
   @GetMapping
   fun history(@RequestParam(defaultValue = "0") offset: Int, @RequestParam(defaultValue = "20") limit: Int) =
-    if (offset >= 0 && limit in 1..101) imports.history(offset, limit)
+    if (offset >= 0 && limit in 1..101) service.history(offset, limit)
     else throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page")
 }

@@ -2,14 +2,12 @@ package repository
 
 import jakarta.persistence.EntityManager
 import org.springframework.stereotype.Repository
-import org.springframework.transaction.annotation.Transactional
 import service.ObjectAccess
 
 data class ImportRecord(val id: Long, val status: String, val username: String, val addedCount: Int?)
 
 @Repository
 class ImportRepository(private val em: EntityManager, private val access: ObjectAccess) {
-  @Transactional
   fun record(addedCount: Int?): Long {
     val status = if (addedCount == null) "FAILED" else "SUCCESS"
     return (em.createNativeQuery(
@@ -17,7 +15,6 @@ class ImportRepository(private val em: EntityManager, private val access: Object
     ).setParameter(1, access.userId).setParameter(2, status).setParameter(3, addedCount).singleResult as Number).toLong()
   }
 
-  @Transactional(readOnly = true)
   fun history(offset: Int, limit: Int): List<ImportRecord> {
     val filter = if (access.isAdmin) "" else "WHERE i.user_id = ?1"
     val query = em.createNativeQuery(

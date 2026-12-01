@@ -41,6 +41,14 @@ class RouteImportService(
     return ImportResult(id, stats.addedCount, stats.skippedCount, stats.errors)
   }
 
+  @Transactional
+  fun recordFailure() {
+    imports.record(null)
+  }
+
+  @Transactional(readOnly = true)
+  fun history(offset: Int, limit: Int) = imports.history(offset, limit)
+
   private data class ImportStats(
     val addedCount: Int = 0,
     val skippedCount: Int = 0,

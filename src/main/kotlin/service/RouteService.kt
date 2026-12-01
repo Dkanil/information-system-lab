@@ -44,7 +44,6 @@ class RouteService(
     return SuccessResult(entity.toDto())
   }
 
-  @Transactional(isolation = Isolation.SERIALIZABLE)
   fun create(data: RouteDto): ActionResult<Long> {
     validate(data, null)?.let { return it }
     val id = repository.create(data)
