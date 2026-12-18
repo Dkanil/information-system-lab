@@ -9,7 +9,8 @@ import org.springframework.context.annotation.ComponentScan
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.DependsOn
 import org.springframework.core.env.Environment
-import org.springframework.jdbc.datasource.DriverManagerDataSource
+import org.apache.commons.dbcp2.BasicDataSource
+import java.time.Duration
 import org.springframework.orm.jpa.JpaTransactionManager
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean
 import org.springframework.orm.jpa.SharedEntityManagerCreator
@@ -23,9 +24,16 @@ import javax.sql.DataSource
 @EnableTransactionManagement
 @ComponentScan(basePackageClasses = [RouteRepository::class])
 class PersistenceConfig {
-  @Bean
-  fun dataSource(environment: Environment): DataSource = DriverManagerDataSource().apply {
-    setDriverClassName("org.postgresql.Driver")
+  @Bean(destroyMethod = "close")
+  fun dataSource(environment: Environment): BasicDataSource = BasicDataSource().apply {
+    initialSize = environment.getProperty("DB_POOL_INITIAL", "1").toInt()
+    maxTotal = environment.getProperty("DB_POOL_MAX", "8").toInt()
+    maxIdle = environment.getProperty("DB_POOL_IDLE", "4").toInt()
+    setMaxWait(Duration.ofMillis(environment.getProperty("DB_POOL_WAIT_MS", "5000").toLong()))
+    setMaxConn(Duration.ofSeconds(environment.getProperty("DB_POOL_LIFETIME_S", "1800").toLong()))
+    setDurationBetweenEvictionRuns(Duration.ofSeconds(30))
+    setMinEvictableIdle(Duration.ofMinutes(5))
+    driverClassName = "org.postgresql.Driver"
     url = environment.getRequiredProperty("database.url")
     username = environment.getRequiredProperty("database.username")
     password = environment.getRequiredProperty("database.password")
