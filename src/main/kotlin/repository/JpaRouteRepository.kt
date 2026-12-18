@@ -7,7 +7,9 @@ import entity.RouteEntity
 import jakarta.persistence.EntityManager
 import jakarta.persistence.EntityNotFoundException
 import jakarta.persistence.Query
+import org.springframework.http.HttpStatus.BAD_REQUEST
 import org.springframework.stereotype.Repository
+import org.springframework.web.server.ResponseStatusException
 import service.ObjectAccess
 
 @Repository
@@ -32,7 +34,8 @@ class JpaRouteRepository(private val entityManager: EntityManager, private val a
       .setFirstResult(offset).setMaxResults(limit).resultList
   }
 
-  override fun findById(id: Int): RouteEntity? = entityManager.find(RouteEntity::class.java, id)?.takeIf { access.canAccess(it.ownerId) }
+  override fun findById(id: Int): RouteEntity? =
+    entityManager.find(RouteEntity::class.java, id)?.takeIf { access.canAccess(it.ownerId) }
 
   override fun nameExists(name: String, exceptId: Int?): Boolean {
     val exclusion = if (exceptId == null) "" else " AND r.id <> :id"
@@ -89,7 +92,10 @@ class JpaRouteRepository(private val entityManager: EntityManager, private val a
   }
 
   override fun findByNameSubstring(substring: String, offset: Int, limit: Int): List<RouteEntity> =
-    entityManager.createNativeQuery("SELECT * FROM get_routes_by_name_substring(?1, ?2, ?3, ?4)", RouteEntity::class.java)
+    entityManager.createNativeQuery(
+      "SELECT * FROM get_routes_by_name_substring(?1, ?2, ?3, ?4)",
+      RouteEntity::class.java
+    )
       .setParameter(1, substring)
       .setParameter(2, offset)
       .setParameter(3, limit)
@@ -97,7 +103,10 @@ class JpaRouteRepository(private val entityManager: EntityManager, private val a
       .routes()
 
   override fun findByRatingGreaterThan(rating: Double, offset: Int, limit: Int): List<RouteEntity> {
-    return entityManager.createNativeQuery("SELECT * FROM get_routes_by_rating_greater(?1, ?2, ?3, ?4)", RouteEntity::class.java)
+    return entityManager.createNativeQuery(
+      "SELECT * FROM get_routes_by_rating_greater(?1, ?2, ?3, ?4)",
+      RouteEntity::class.java
+    )
       .setParameter(1, rating)
       .setParameter(2, offset)
       .setParameter(3, limit)
@@ -153,8 +162,7 @@ class JpaRouteRepository(private val entityManager: EntityManager, private val a
 
   private fun validateOwners(ownerId: Long?, coordinates: CoordinatesEntity, from: LocationEntity, to: LocationEntity) {
     if (coordinates.ownerId != ownerId || from.ownerId != ownerId || to.ownerId != ownerId) {
-      throw org.springframework.web.server.ResponseStatusException(
-        org.springframework.http.HttpStatus.BAD_REQUEST, "Route and related objects must have the same owner")
+      throw ResponseStatusException(BAD_REQUEST, "Route and related objects must have the same owner")
     }
   }
 
