@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: routes
+      POSTGRES_DB: routes
+      POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD:-routes}
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [routes-db:/var/lib/postgresql/data]
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.30
+    command: ["mini", "-dir=/data", "-ip.bind=0.0.0.0", "-webdav=false"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-2bdce88211218747b931} # fixme: remove defaults for prod
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-55aa92c5778e48146547515d6c602988c9ad1a68} # fixme: remove defaults for prod
+      S3_BUCKET: ${S3_BUCKET:-route-imports}
+    ports: ["127.0.0.1:9000:8333"]
+    volumes: [seaweedfs-data:/data]
+volumes:
+  routes-db:
+  seaweedfs-data:
