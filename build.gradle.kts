@@ -30,6 +30,13 @@ dependencies {
 
   implementation("org.eclipse.persistence:org.eclipse.persistence.jpa:4.0.8")
 
+  implementation("org.apache.commons:commons-dbcp2:2.13.0")
+  implementation("org.ehcache:ehcache:3.10.8") {
+    exclude(group = "org.glassfish.jaxb", module = "jaxb-runtime")
+  }
+  implementation("org.aspectj:aspectjweaver:1.9.22.1")
+  implementation("io.minio:minio:8.5.17")
+
   implementation("org.postgresql:postgresql:42.7.12")
 
   implementation("org.liquibase:liquibase-core:4.33.0")

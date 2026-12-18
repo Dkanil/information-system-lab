@@ -1,0 +1,37 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-13-00-00-files-storaging
+      author: dkanil
+      changes:
+        - addColumn:
+            tableName: route_import
+            columns:
+              - column:
+                  name: object_key
+                  type: varchar(100)
+                  constraints:
+                    unique: true
+              - column:
+                  name: file_state
+                  type: varchar(8)
+                  defaultValue: ABSENT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: started_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+
+        - sql:
+            sql: |
+              ALTER TABLE route_import DROP CONSTRAINT chk_route_import_result,
+                  ADD CONSTRAINT chk_route_import_result CHECK (
+                      (status = 'SUCCESS' AND added_count IS NOT NULL AND added_count > 0)
+                      OR (status IN ('FAILED','PENDING') AND added_count IS NULL)
+                  ),
+                  ADD CONSTRAINT chk_import_file_state CHECK (file_state IN ('STAGED','READY','CLEANUP','ABSENT'));
+
+        - sql:
+            sql: |
+              CREATE INDEX route_import_recovery_idx ON route_import(id)
+                  WHERE status = 'PENDING' OR file_state = 'CLEANUP';
