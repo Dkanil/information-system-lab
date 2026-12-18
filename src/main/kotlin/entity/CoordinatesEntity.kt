@@ -1,5 +1,7 @@
 package entity
 
+import cache.CoordinateIdentityMap
+import jakarta.persistence.Cacheable
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.GeneratedValue
@@ -8,8 +10,11 @@ import jakarta.persistence.Id
 import jakarta.persistence.PrePersist
 import jakarta.persistence.PreUpdate
 import jakarta.persistence.Table
+import org.eclipse.persistence.annotations.Customizer
 
 @Entity
+@Cacheable(true)
+@Customizer(CoordinateIdentityMap.Customizer::class)
 @Table(name = "coordinates")
 class CoordinatesEntity(
   @Column(name = "owner_id", updatable = false)

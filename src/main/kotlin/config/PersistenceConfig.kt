@@ -11,6 +11,7 @@ import org.springframework.context.annotation.DependsOn
 import org.springframework.core.env.Environment
 import org.apache.commons.dbcp2.BasicDataSource
 import java.time.Duration
+import cache.CoordinateCache
 import org.springframework.orm.jpa.JpaTransactionManager
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean
 import org.springframework.orm.jpa.SharedEntityManagerCreator
@@ -46,13 +47,18 @@ class PersistenceConfig {
   }
 
   @Bean
+  fun coordinateCache(environment: Environment) = CoordinateCache(environment)
+
+  @Bean
   @DependsOn("liquibase")
-  fun entityManagerFactory(dataSource: DataSource): LocalContainerEntityManagerFactoryBean =
+  fun entityManagerFactory(dataSource: DataSource, coordinateCache: CoordinateCache): LocalContainerEntityManagerFactoryBean =
     LocalContainerEntityManagerFactoryBean().apply {
       this.dataSource = dataSource
       setPackagesToScan(RouteEntity::class.java.packageName)
       jpaVendorAdapter = EclipseLinkJpaVendorAdapter()
       setJpaPropertyMap(mapOf(
+        "lab.coordinates.cache" to coordinateCache,
+        "eclipselink.cache.shared.CoordinatesEntity" to "true",
         "eclipselink.weaving" to "false",
         "eclipselink.cache.shared.default" to "false",
         "eclipselink.ddl-generation" to "none"
