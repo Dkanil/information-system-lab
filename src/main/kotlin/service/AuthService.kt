@@ -1,7 +1,7 @@
 package service
 
 import jakarta.persistence.EntityManager
-import org.example.domain.UserRole
+import domain.UserRole
 import org.springframework.context.event.ContextRefreshedEvent
 import org.springframework.context.event.EventListener
 import org.springframework.core.env.Environment

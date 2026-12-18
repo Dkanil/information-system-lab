@@ -1,5 +1,3 @@
-package org.example
-
 import config.WebConfig
 import jakarta.servlet.DispatcherType
 import org.apache.tomcat.util.descriptor.web.FilterDef
@@ -47,7 +45,7 @@ fun main() {
   Runtime.getRuntime().addShutdownHook(Thread { tomcat.stop(); tomcat.destroy() })
   tomcat.start()
   check(context.state.isAvailable && spring.isActive) { "Application startup failed" }
-  Logger.getLogger("org.example.Main").info("Lab application started on port ${tomcat.connector.localPort}")
+  Logger.getLogger("Main").info("Application started on port ${tomcat.connector.localPort}")
   tomcat.server.await()
 }
 

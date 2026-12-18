@@ -1,4 +1,4 @@
-package org.example.domain
+package domain
 
 enum class UserRole {
   USER, ADMIN

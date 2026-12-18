@@ -1,4 +1,4 @@
-package org.example.domain
+package domain
 
 data class ImportRecord(
   val id: Long,

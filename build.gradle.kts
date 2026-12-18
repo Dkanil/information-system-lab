@@ -104,7 +104,7 @@ tasks.check {
 }
 
 application {
-  mainClass.set("org.example.MainKt")
+  mainClass.set("MainKt")
 }
 
 tasks.withType<Jar>().configureEach {

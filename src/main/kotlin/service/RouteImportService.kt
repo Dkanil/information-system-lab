@@ -18,7 +18,7 @@ data class ImportResult(
 @Service
 class RouteImportService(
   private val writer: RouteImportWriter,
-  private val imports: ImportRepository
+  private val imports: ImportRepository,
 ) {
   fun template(): String = RouteImportCsv.header.joinToString(",") + "\r\n"
 
