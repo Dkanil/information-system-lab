@@ -32,8 +32,10 @@ class PersistenceConfig {
     maxIdle = environment.getProperty("DB_POOL_IDLE", "4").toInt()
     setMaxWait(Duration.ofMillis(environment.getProperty("DB_POOL_WAIT_MS", "5000").toLong()))
     setMaxConn(Duration.ofSeconds(environment.getProperty("DB_POOL_LIFETIME_S", "1800").toLong()))
-    setDurationBetweenEvictionRuns(Duration.ofSeconds(30))
-    setMinEvictableIdle(Duration.ofMinutes(5))
+    setDurationBetweenEvictionRuns(
+      Duration.ofSeconds(environment.getProperty("DB_POOL_EVICTION_INTERVAL_S", "30").toLong())
+    )
+    setMinEvictableIdle(Duration.ofSeconds(environment.getProperty("DB_POOL_MIN_EVICTABLE_IDLE_S", "300").toLong()))
     driverClassName = "org.postgresql.Driver"
     url = environment.getRequiredProperty("database.url")
     username = environment.getRequiredProperty("database.username")
@@ -51,18 +53,23 @@ class PersistenceConfig {
 
   @Bean
   @DependsOn("liquibase")
-  fun entityManagerFactory(dataSource: DataSource, coordinateCache: CoordinateCache): LocalContainerEntityManagerFactoryBean =
+  fun entityManagerFactory(
+    dataSource: DataSource,
+    coordinateCache: CoordinateCache
+  ): LocalContainerEntityManagerFactoryBean =
     LocalContainerEntityManagerFactoryBean().apply {
       this.dataSource = dataSource
       setPackagesToScan(RouteEntity::class.java.packageName)
       jpaVendorAdapter = EclipseLinkJpaVendorAdapter()
-      setJpaPropertyMap(mapOf(
-        "lab.coordinates.cache" to coordinateCache,
-        "eclipselink.cache.shared.CoordinatesEntity" to "true",
-        "eclipselink.weaving" to "false",
-        "eclipselink.cache.shared.default" to "false",
-        "eclipselink.ddl-generation" to "none"
-      ))
+      setJpaPropertyMap(
+        mapOf(
+          "lab.coordinates.cache" to coordinateCache,
+          "eclipselink.cache.shared.CoordinatesEntity" to "true",
+          "eclipselink.weaving" to "false",
+          "eclipselink.cache.shared.default" to "false",
+          "eclipselink.ddl-generation" to "none"
+        )
+      )
     }
 
   @Bean
