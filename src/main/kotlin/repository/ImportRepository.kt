@@ -31,11 +31,15 @@ class ImportRepository(
   }
 
   @Transactional
-  fun reserve(key: String): Long = (entityManager.createNativeQuery(
-    """INSERT INTO route_import(user_id, status, object_key, file_state, started_at)
-       VALUES (?1, 'PENDING', ?2, 'STAGED', now()) RETURNING id"""
-  ).setParameter(1, access.userId).setParameter(2, key)
-    .singleResult as Number).toLong()
+  fun reserve(key: String): Long {
+    val id = (entityManager.createNativeQuery(
+      """INSERT INTO route_import(user_id, status, object_key, file_state, started_at)
+         VALUES (?1, 'PENDING', ?2, 'STAGED', now()) RETURNING id"""
+    ).setParameter(1, access.userId).setParameter(2, key)
+      .singleResult as Number).toLong()
+    recordEvent(id, "STARTED")
+    return id
+  }
 
   fun lockPending(id: Long) {
     check(
@@ -56,11 +60,33 @@ class ImportRepository(
       ).setParameter(1, id).setParameter(2, status.name).setParameter(3, count).setParameter(4, fileState.name)
         .executeUpdate() == 1
     )
+    if (success) recordEvent(id, "COMMITTED")
+  }
+
+  private fun recordEvent(id: Long, event: String) {
+    entityManager.createNativeQuery(
+      "INSERT INTO route_import_event(import_id, event_type) VALUES (?1, ?2)"
+    ).setParameter(1, id).setParameter(2, event).executeUpdate()
+  }
+
+  fun recordCompletion(id: Long) {
+    entityManager.createNativeQuery(
+      """INSERT INTO route_import_event(import_id, event_type)
+         SELECT i.id, 'COMPLETED'
+         FROM route_import i JOIN route_import_event e ON e.import_id=i.id AND e.event_type='COMMITTED'
+         WHERE i.id=?1 AND i.status='SUCCESS' AND i.file_state IN ('READY', 'ABSENT')
+         ON CONFLICT (import_id, event_type) DO NOTHING"""
+    ).setParameter(1, id).executeUpdate()
   }
 
   fun recoverableIds(): List<Long> = entityManager.createNativeQuery(
-    """SELECT id FROM route_import WHERE (status='PENDING' AND started_at < now() - interval '1 minute')
-       OR file_state='CLEANUP' ORDER BY started_at, id LIMIT 50"""
+    """SELECT i.id FROM route_import i
+       WHERE (i.status='PENDING' AND i.started_at < now() - interval '1 minute')
+          OR i.file_state='CLEANUP'
+          OR (i.status='SUCCESS' AND i.file_state IN ('READY', 'ABSENT')
+              AND EXISTS (SELECT 1 FROM route_import_event e WHERE e.import_id=i.id AND e.event_type='COMMITTED')
+              AND NOT EXISTS (SELECT 1 FROM route_import_event e WHERE e.import_id=i.id AND e.event_type='COMPLETED'))
+       ORDER BY i.started_at, i.id LIMIT 50"""
   ).resultList.map { (it as Number).toLong() }
 
   fun lockForCleanup(id: Long): String? = entityManager.createNativeQuery(

@@ -44,8 +44,9 @@ class RouteImportService(
 
   @Transactional
   internal fun cleanupFile(id: Long, remove: (String) -> Boolean) {
-    val key = imports.lockForCleanup(id) ?: return
-    imports.cleanupState(id, remove(key))
+    val key = imports.lockForCleanup(id)
+    if (key != null) imports.cleanupState(id, remove(key))
+    imports.recordCompletion(id)
   }
 
   private fun importRows(id: Long, bytes: ByteArray): ImportResult {

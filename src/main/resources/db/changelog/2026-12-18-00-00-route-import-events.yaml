@@ -1,0 +1,37 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-18-00-00-route-import-events
+      author: dkanil
+      changes:
+        - createTable:
+            tableName: route_import_event
+            columns:
+              - column:
+                  name: import_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: event_type
+                  type: varchar(9)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: recorded_at
+                  type: timestamptz
+                  defaultValueComputed: clock_timestamp()
+                  constraints:
+                    nullable: false
+
+        - addPrimaryKey:
+            tableName: route_import_event
+            columnNames: import_id, event_type
+            constraintName: pk_route_import_event
+
+        - addForeignKeyConstraint:
+            baseTableName: route_import_event
+            baseColumnNames: import_id
+            referencedTableName: route_import
+            referencedColumnNames: id
+            constraintName: fk_route_import_event_import_id
+            onDelete: CASCADE
