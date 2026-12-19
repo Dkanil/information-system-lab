@@ -21,7 +21,7 @@ class RouteImportWriter(
   private val locations: LocationService,
   private val routes: RouteService
 ) {
-  @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.READ_COMMITTED)
+  @Transactional(propagation = Propagation.REQUIRED)
   fun importRecord(row: RouteImportRow) {
     val record = row.number
     if (row.values.size != row.columns.size) {
