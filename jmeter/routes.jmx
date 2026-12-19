@@ -137,7 +137,7 @@ class RouteIsolationScenario {
             props.put(key, new ConcurrentHashMap([prefix: &apos;jm-&apos; + UUID.randomUUID(),
                 base: (props.getProperty(&apos;baseUrl&apos;) ?: vars.get(&apos;BASE_URL&apos;)?.trim() ?: &apos;http://localhost:8080&apos;)
                     .replaceAll(&apos;/+$&apos;, &apos;&apos;),
-                tokens: [:], fixtures: [:], results: new ConcurrentHashMap()]))
+                tokens: [:], usernames: [:], fixtures: [:], results: new ConcurrentHashMap()]))
         }
         def run = props.get(key)
         def json = new JsonSlurper()
@@ -151,6 +151,16 @@ class RouteIsolationScenario {
                 HttpResponse.BodyHandlers.ofString())
             [status: response.statusCode(), body: json.parseText(response.body())]
         }
+        def get = { path, actor -&gt;
+            def request = HttpRequest.newBuilder(URI.create(run.base + path)).timeout(Duration.ofSeconds(30))
+                .header(&apos;Authorization&apos;, &quot;Bearer ${run.tokens[actor]}&quot;).GET().build()
+            client.send(request, HttpResponse.BodyHandlers.ofByteArray())
+        }
+        def importHistory = { actor -&gt;
+            def response = get(&apos;/imports?limit=100&apos;, actor)
+            assert response.statusCode() == 200 : &quot;Import history for $actor: HTTP ${response.statusCode()}&quot;
+            json.parse(response.body()).findAll { it.username == run.usernames[actor] }
+        }
         def graphql = { query, variables, actor = &apos;admin&apos; -&gt;
             def r = post(&apos;/graphql&apos;, run.tokens[actor], &apos;application/json&apos;, JsonOutput.toJson([query: query, variables: variables]))
             assert r.status == 200 &amp;&amp; !r.body.errors : &quot;GraphQL: HTTP $r.status, $r.body.errors&quot;
@@ -163,12 +173,12 @@ class RouteIsolationScenario {
             page.items
         }
         // The independent lab database is idle during setup. Compare IDs to detect orphaned children.
-        def childIds = { field -&gt;
+        def childIds = { field, actor = &apos;owner&apos; -&gt;
             def query = &apos;query($offset:Int!){&apos; + field + &apos;(offset:$offset,limit:100){items{id} hasNext}}&apos;
             def ids = [] as Set
             int offset = 0
             while (true) {
-                def page = graphql(query, [offset: offset], &apos;owner&apos;)[field]
+                def page = graphql(query, [offset: offset], actor)[field]
                 ids.addAll(page.items*.id)
                 if (!page.hasNext) return ids
                 offset += 100
@@ -201,31 +211,68 @@ class RouteIsolationScenario {
                         if (login.status != 200 || !login.body.accessToken) throw new IllegalStateException(&quot;Login failed for $actor: HTTP $login.status&quot;)
                         if (actor == &apos;admin&apos; &amp;&amp; login.body.user.role != &apos;ADMIN&apos;) throw new IllegalStateException(&apos;Second account must be ADMIN&apos;)
                         run.tokens[actor] = login.body.accessToken
+                        run.usernames[actor] = login.body.user.username
                         userIds &lt;&lt; login.body.user.id
                     }
                     assert userIds.toSet().size() == 2 : &apos;Two distinct accounts are required&apos;
+                    def historyBefore = run.tokens.keySet().collectEntries { actor -&gt;
+                        [(actor): importHistory(actor)*.id.toSet()]
+                    }
+                    def coordinatesBeforeRace = childIds(&apos;coordinates&apos;, &apos;admin&apos;)
+                    def locationsBeforeRace = childIds(&apos;locations&apos;, &apos;admin&apos;)
                     // Dispatch both requests before waiting for either response.
                     def uploads = [&apos;owner&apos;, &apos;admin&apos;].collect { actor -&gt;
-                        def records = [row(actor, 1)]
-                        if (actor == &apos;owner&apos;) records &lt;&lt; row(&apos;shared&apos;, 1)
+                        def names = actor == &apos;owner&apos; ? [&apos;owner&apos;, &apos;shared&apos;] : [&apos;admin&apos;]
+                        def records = names.collect { row(it, 1) }
                         def csv = ([header] + records).join(&apos;\n&apos;)
                         def request = HttpRequest.newBuilder(URI.create(run.base + &apos;/imports&apos;))
                             .timeout(Duration.ofSeconds(30)).header(&apos;Content-Type&apos;, &apos;text/csv&apos;)
                             .header(&apos;Authorization&apos;, &quot;Bearer ${run.tokens[actor]}&quot;)
                             .POST(HttpRequest.BodyPublishers.ofString(csv)).build()
-                        [actor: actor, count: records.size(), csv: csv,
+                        [actor: actor, names: names.collect { &quot;$run.prefix-$it&quot;.toString() }, csv: csv,
                          future: client.sendAsync(request, HttpResponse.BodyHandlers.ofString())]
                     }
-                    uploads.each { upload -&gt;
-                        def response = upload.future.join()
-                        assert response.statusCode() == 200 : &quot;Valid CSV failed for ${upload.actor}&quot;
-                        def result = json.parseText(response.body())
-                        assert result.addedCount == upload.count
-                        def download = HttpRequest.newBuilder(URI.create(run.base + &quot;/imports/${result.id}/file&quot;))
-                            .header(&apos;Authorization&apos;, &quot;Bearer ${run.tokens[upload.actor]}&quot;).GET().build()
-                        def file = client.send(download, HttpResponse.BodyHandlers.ofByteArray())
+                    // Observe both original outcomes before resubmitting a failed request.
+                    uploads.each { upload -&gt; upload.response = upload.future.join() }
+                    def expectedCommittedNames = []
+                    def verifyDownload = { upload, result -&gt;
+                        assert result.addedCount == upload.names.size() : &quot;Wrong route count for ${upload.actor}&quot;
+                        def file = get(&quot;/imports/${result.id}/file&quot;, upload.actor)
                         assert file.statusCode() == 200 &amp;&amp; Arrays.equals(file.body(), upload.csv.getBytes(&apos;UTF-8&apos;))
                     }
+                    uploads.each { upload -&gt;
+                        def response = upload.response
+                        def code = response.statusCode()
+                        def result = json.parseText(response.body())
+                        def attempts = importHistory(upload.actor).findAll { !historyBefore[upload.actor].contains(it.id) }
+                        assert attempts.size() == 1 : &quot;Expected one initial import in history for ${upload.actor}&quot;
+                        def attempt = attempts[0]
+                        if (code == 200) {
+                            assert attempt.id == result.id &amp;&amp; attempt.status == &apos;SUCCESS&apos; &amp;&amp; attempt.fileAvailable
+                            verifyDownload(upload, result)
+                            expectedCommittedNames.addAll(upload.names)
+                        } else {
+                            assert code == 409 &amp;&amp; result.message == &apos;The data was changed concurrently. Refresh the data and retry the operation.&apos; :
+                                &quot;Unexpected HTTP $code while importing for ${upload.actor}&quot;
+                            assert attempt.status == &apos;FAILED&apos; &amp;&amp; attempt.addedCount == null &amp;&amp; attempt.fileState == &apos;ABSENT&apos; &amp;&amp; !attempt.fileAvailable
+                            assert get(&quot;/imports/${attempt.id}/file&quot;, upload.actor).statusCode() == 404
+                        }
+                    }
+                    assert expectedCommittedNames : &apos;Neither parallel import committed&apos;
+                    def committed = selectRoutes()
+                    assert committed*.name.sort() == expectedCommittedNames.sort() : &apos;A failed import changed the routes&apos;
+                    assert childIds(&apos;coordinates&apos;, &apos;admin&apos;) - coordinatesBeforeRace == committed.collect { it.coordinates.id }.toSet() :
+                        &apos;A failed import left coordinates&apos;
+                    assert childIds(&apos;locations&apos;, &apos;admin&apos;) - locationsBeforeRace == committed.collectMany { [it.from.id, it.to.id] }.toSet() :
+                        &apos;A failed import left locations&apos;
+                    uploads.findAll { it.response.statusCode() == 409 }.each { upload -&gt;
+                        def result = post(&apos;/imports&apos;, run.tokens[upload.actor], &apos;text/csv&apos;, upload.csv)
+                        assert result.status == 200 : &quot;CSV resubmission for ${upload.actor}: HTTP ${result.status}&quot;
+                        verifyDownload(upload, result.body)
+                    }
+                    def importSummary = &quot;Parallel imports (owner/admin): ${uploads.collect { it.response.statusCode() }.join(&apos;/&apos;)}&quot;
+                    bindings.SampleResult.responseMessage = importSummary
+                    bindings.SampleResult.setResponseData(importSummary, &apos;UTF-8&apos;)
                     def coordinatesBefore = childIds(&apos;coordinates&apos;)
                     def locationsBefore = childIds(&apos;locations&apos;)
                     def invalid = post(&apos;/imports&apos;, run.tokens.owner, &apos;text/csv&apos;,
