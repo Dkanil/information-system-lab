@@ -10,7 +10,7 @@ import java.util.logging.Logger
 @Aspect
 @Component
 class CacheLogging(private val cache: CoordinateCache, env: Environment) {
-  @Volatile var enabled = env.getProperty("CACHE_LOG_STATS", "false").toBooleanStrict()
+  @Volatile var enabled = env.getProperty("CACHE_LOG_STATS", "true").toBooleanStrict()
   private val logger = Logger.getLogger(javaClass.name)
 
   @AfterReturning("execution(* repository.JpaCoordinatesRepository.findById(..))")

@@ -244,7 +244,7 @@ It proxies `/graphql`, `/graphiql`, `/docs`, `/auth`, `/admin`, `/imports` and `
 | `DB_POOL_MIN_EVICTABLE_IDLE_S` | Minimum idle time before a connection can be removed, in seconds        | no        | `300`           |
 | `CACHE_HEAP_ENTRIES`           | Maximum number of entries in the coordinates L2 cache                   | no        | `512`           |
 | `CACHE_TTL_S`                  | L2 cache entry lifetime, in seconds                                     | no        | `300`           |
-| `CACHE_LOG_STATS`              | Initial setting for logging L2 cache hits and misses                    | no        | `false`         |
+| `CACHE_LOG_STATS`              | Initial setting for logging L2 cache hits and misses                    | no        | `true`          |
 | `S3_ENDPOINT`                  | S3 API URL, e.g. `http://localhost:9000` for local SeaweedFS            | yes       |                 |
 | `S3_BUCKET`                    | Bucket for uploaded CSV files                                           | no        | `route-imports` |
 | `AWS_ACCESS_KEY_ID`            | S3 access key ID. Use the same value for the backend and SeaweedFS.     | yes       |                 |
