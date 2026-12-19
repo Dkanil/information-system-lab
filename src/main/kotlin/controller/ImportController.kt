@@ -1,9 +1,10 @@
 package controller
 
+import domain.ImportResult
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.ContentDisposition
-import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatus.BAD_REQUEST
+import org.springframework.http.HttpStatus.PAYLOAD_TOO_LARGE
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
@@ -13,13 +14,14 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
-import service.ImportResult
+import service.ImportTransactionManager
 import service.RouteImportService
 
 @RestController
 @RequestMapping("/imports")
 class ImportController(
   private val service: RouteImportService,
+  private val coordinator: ImportTransactionManager
 ) {
   @GetMapping("/template")
   fun template(): ResponseEntity<String> = ResponseEntity.ok()
@@ -28,14 +30,17 @@ class ImportController(
     .body(service.template())
 
   @PostMapping(consumes = ["text/csv"])
-  fun upload(request: HttpServletRequest): ImportResult = try {
+  fun upload(request: HttpServletRequest): ImportResult {
     val maxBytes = 5 * 1024 * 1024
-    val bytes = request.inputStream.readNBytes(maxBytes + 1)
-    if (bytes.size > maxBytes) throw ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "CSV exceeds 5 MiB")
-    service.importFile(bytes)
-  } catch (error: Exception) {
-    service.recordFailure()
-    throw error
+    val bytes = try {
+      request.inputStream.readNBytes(maxBytes + 1).also {
+        if (it.size > maxBytes) throw ResponseStatusException(PAYLOAD_TOO_LARGE, "CSV exceeds 5 MiB")
+      }
+    } catch (error: Exception) {
+      runCatching { service.recordFailure() }.onFailure(error::addSuppressed)
+      throw error
+    }
+    return coordinator.execute(bytes)
   }
 
   @GetMapping("/{id}/file")

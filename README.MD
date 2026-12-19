@@ -248,6 +248,4 @@ It proxies `/graphql`, `/graphiql`, `/docs`, `/auth`, `/admin`, `/imports` and `
 | `AWS_ACCESS_KEY_ID`       | S3 access key ID. Use the same value for the backend and SeaweedFS.              | yes       |                 |
 | `AWS_SECRET_ACCESS_KEY`   | S3 secret access key. Use the same value for the backend and SeaweedFS.          | yes       |                 |
 | `IMPORT_STORAGE_REQUIRED` | Require S3 upload to succeed before committing the import                        | no        | `true`          |
-| `IMPORT_DEMO_PAUSE_MS`    | Demo pause after the S3 upload step and before database inserts, in milliseconds | no        | `0`             |
-| `IMPORT_DEMO_EXCEPTION`   | Throw a demo exception before database inserts                                   | no        | `false`         |
 
