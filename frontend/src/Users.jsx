@@ -12,7 +12,7 @@ export default function Users() {
   useEffect(() => {
     const controller = new AbortController();
     setBusy(true);
-    authenticatedFetch(`/api/admin/users?offset=${offset}&limit=${limit + 1}`, { signal: controller.signal })
+    authenticatedFetch(`/admin/users?offset=${offset}&limit=${limit + 1}`, { signal: controller.signal })
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.message || `Request failed (${response.status})`);

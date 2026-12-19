@@ -3,7 +3,7 @@ let refreshPromise = null;
 let sessionVersion = 0;
 
 async function authRequest(path, body) {
-  const response = await fetch(`/api/auth/${path}`, {
+  const response = await fetch(`/auth/${path}`, {
     method: "POST",
     credentials: "same-origin",
     headers: { "Content-Type": "application/json", "X-Requested-With": "RouteManager" },
@@ -75,7 +75,7 @@ export async function subscribeToChanges(signal, onConnected, onChanged) {
     // Reconnect with a fresh access token before a long-lived connection ages out.
     const timer = setTimeout(stop, 14 * 60 * 1000);
     try {
-      const response = await authenticatedFetch("/api/events", { signal: connection.signal });
+      const response = await authenticatedFetch("/events", { signal: connection.signal });
       if (!response.ok) throw new Error(`Live updates failed (${response.status})`);
       const reader = response.body.getReader();
       const decoder = new TextDecoder();

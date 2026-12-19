@@ -220,7 +220,7 @@ FRONTEND_PORT=5173 BACKEND_PORT=8080 npm run dev
 ```
 
 Open `http://localhost:5173`. Vite can also read these variables from `frontend/.env`.
-It proxies `/graphql`, `/graphiql`, `/docs` and `/api` to the backend.
+It proxies `/graphql`, `/graphiql`, `/docs`, `/auth`, `/admin`, `/imports` and `/events` to the backend.
 
 ## Environment variables
 

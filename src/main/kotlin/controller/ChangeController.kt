@@ -15,7 +15,7 @@ import java.util.concurrent.CopyOnWriteArraySet
 class ChangeController {
   private val clients = CopyOnWriteArraySet<SseEmitter>()
 
-  @GetMapping("/api/events", produces = [MediaType.TEXT_EVENT_STREAM_VALUE])
+  @GetMapping("/events", produces = [MediaType.TEXT_EVENT_STREAM_VALUE])
   fun subscribe(): SseEmitter {
     val client = SseEmitter(0L)
     clients.add(client)

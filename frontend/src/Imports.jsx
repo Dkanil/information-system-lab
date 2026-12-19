@@ -25,7 +25,7 @@ export default function Imports() {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
-    request(`/api/imports?offset=${offset}&limit=${limit + 1}`, { signal: controller.signal })
+    request(`/imports?offset=${offset}&limit=${limit + 1}`, { signal: controller.signal })
       .then((rows) => {
         if (!controller.signal.aborted) { setRecords(rows); setHistoryError(null); }
       })
@@ -38,7 +38,7 @@ export default function Imports() {
     setDownloading(true);
     setTemplateError(null);
     try {
-      const response = await authenticatedFetch(id ? `/api/imports/${id}/file` : "/api/imports/template");
+      const response = await authenticatedFetch(id ? `/imports/${id}/file` : "/imports/template");
       if (!response.ok) throw new Error(`CSV download failed (${response.status})`);
       if (response.headers.get("content-type")?.split(";")[0] !== "text/csv") {
         throw new Error("Server did not return a CSV file");
@@ -63,7 +63,7 @@ export default function Imports() {
     setUploadError(null);
     setResult(null);
     try {
-      const data = await request("/api/imports", {
+      const data = await request("/imports", {
         method: "POST", headers: { "Content-Type": "text/csv" }, body: form.elements.file.files[0],
       });
       setResult(data);

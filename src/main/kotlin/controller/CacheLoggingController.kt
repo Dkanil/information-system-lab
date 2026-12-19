@@ -4,7 +4,7 @@ import org.springframework.web.bind.annotation.*
 import service.CacheLogging
 
 @RestController
-@RequestMapping("/api/admin/cache-logging")
+@RequestMapping("/admin/cache-logging")
 class CacheLoggingController(private val logging: CacheLogging) {
   @PutMapping
   fun configure(@RequestParam enabled: Boolean): Map<String, Boolean> {

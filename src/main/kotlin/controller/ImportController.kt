@@ -17,8 +17,10 @@ import service.ImportResult
 import service.RouteImportService
 
 @RestController
-@RequestMapping("/api/imports")
-class ImportController(private val service: RouteImportService) {
+@RequestMapping("/imports")
+class ImportController(
+  private val service: RouteImportService,
+) {
   @GetMapping("/template")
   fun template(): ResponseEntity<String> = ResponseEntity.ok()
     .contentType(MediaType("text", "csv", Charsets.UTF_8))

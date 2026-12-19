@@ -18,7 +18,7 @@ data class Credentials(val username: String, val password: String)
 data class AuthResponse(val accessToken: String, val user: AuthUser)
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/auth")
 class AuthController(private val auth: AuthService, private val environment: Environment) {
   @PostMapping("/register")
   fun register(@RequestBody input: Credentials, request: HttpServletRequest): ResponseEntity<AuthResponse> {
@@ -56,7 +56,7 @@ class AuthController(private val auth: AuthService, private val environment: Env
 
   private fun cookie(value: String, duration: Duration) = ResponseCookie.from("refresh_token", value)
     .httpOnly(true).secure(environment.getProperty("AUTH_COOKIE_SECURE", Boolean::class.java, false))
-    .sameSite("Strict").path("/api/auth").maxAge(duration).build().toString()
+    .sameSite("Strict").path("/auth").maxAge(duration).build().toString()
 
   private fun checkBrowserRequest(request: HttpServletRequest) {
     if (request.getHeader("X-Requested-With") != "RouteManager") {
@@ -66,7 +66,7 @@ class AuthController(private val auth: AuthService, private val environment: Env
 }
 
 @RestController
-@RequestMapping("/api/admin")
+@RequestMapping("/admin")
 class AdminController(private val auth: AuthService) {
   @GetMapping("/users")
   fun users(@RequestParam(defaultValue = "0") offset: Int, @RequestParam(defaultValue = "20") limit: Int) =

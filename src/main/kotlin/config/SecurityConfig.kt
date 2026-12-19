@@ -44,10 +44,10 @@ class SecurityConfig {
       .requestCache { it.disable() }
       .authorizeHttpRequests {
         it.dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
-          .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register",
-            "/api/auth/refresh", "/api/auth/logout").permitAll()
+          .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/register",
+            "/auth/refresh", "/auth/logout").permitAll()
           .requestMatchers("/health", "/graphiql", "/docs").permitAll()
-          .requestMatchers("/api/admin/**").hasRole("ADMIN")
+          .requestMatchers("/admin/**").hasRole("ADMIN")
           .anyRequest().authenticated()
       }
       .exceptionHandling {
