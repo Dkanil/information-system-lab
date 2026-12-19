@@ -196,7 +196,7 @@ class RouteIsolationScenario {
                             throw new IllegalArgumentException(
                                 &quot;Fill in &quot; + account + &quot;_USERNAME and &quot; + account + &quot;_PASSWORD in the test plan&quot;)
                         }
-                        def login = post(&apos;/api/auth/login&apos;, null, &apos;application/json&apos;, JsonOutput.toJson([username: username, password: password]))
+                        def login = post(&apos;/auth/login&apos;, null, &apos;application/json&apos;, JsonOutput.toJson([username: username, password: password]))
                         // Never include login responses or credentials in assertion messages.
                         if (login.status != 200 || !login.body.accessToken) throw new IllegalStateException(&quot;Login failed for $actor: HTTP $login.status&quot;)
                         if (actor == &apos;admin&apos; &amp;&amp; login.body.user.role != &apos;ADMIN&apos;) throw new IllegalStateException(&apos;Second account must be ADMIN&apos;)
@@ -204,15 +204,31 @@ class RouteIsolationScenario {
                         userIds &lt;&lt; login.body.user.id
                     }
                     assert userIds.toSet().size() == 2 : &apos;Two distinct accounts are required&apos;
-                    [&apos;owner&apos;, &apos;admin&apos;].each { actor -&gt;
+                    // Dispatch both requests before waiting for either response.
+                    def uploads = [&apos;owner&apos;, &apos;admin&apos;].collect { actor -&gt;
                         def records = [row(actor, 1)]
                         if (actor == &apos;owner&apos;) records &lt;&lt; row(&apos;shared&apos;, 1)
-                        def imported = post(&apos;/api/imports&apos;, run.tokens[actor], &apos;text/csv&apos;, ([header] + records).join(&apos;\n&apos;))
-                        assert imported.status == 200 &amp;&amp; imported.body.addedCount == records.size() : &quot;Valid CSV failed for $actor&quot;
+                        def csv = ([header] + records).join(&apos;\n&apos;)
+                        def request = HttpRequest.newBuilder(URI.create(run.base + &apos;/imports&apos;))
+                            .timeout(Duration.ofSeconds(30)).header(&apos;Content-Type&apos;, &apos;text/csv&apos;)
+                            .header(&apos;Authorization&apos;, &quot;Bearer ${run.tokens[actor]}&quot;)
+                            .POST(HttpRequest.BodyPublishers.ofString(csv)).build()
+                        [actor: actor, count: records.size(), csv: csv,
+                         future: client.sendAsync(request, HttpResponse.BodyHandlers.ofString())]
+                    }
+                    uploads.each { upload -&gt;
+                        def response = upload.future.join()
+                        assert response.statusCode() == 200 : &quot;Valid CSV failed for ${upload.actor}&quot;
+                        def result = json.parseText(response.body())
+                        assert result.addedCount == upload.count
+                        def download = HttpRequest.newBuilder(URI.create(run.base + &quot;/imports/${result.id}/file&quot;))
+                            .header(&apos;Authorization&apos;, &quot;Bearer ${run.tokens[upload.actor]}&quot;).GET().build()
+                        def file = client.send(download, HttpResponse.BodyHandlers.ofByteArray())
+                        assert file.statusCode() == 200 &amp;&amp; Arrays.equals(file.body(), upload.csv.getBytes(&apos;UTF-8&apos;))
                     }
                     def coordinatesBefore = childIds(&apos;coordinates&apos;)
                     def locationsBefore = childIds(&apos;locations&apos;)
-                    def invalid = post(&apos;/api/imports&apos;, run.tokens.owner, &apos;text/csv&apos;,
+                    def invalid = post(&apos;/imports&apos;, run.tokens.owner, &apos;text/csv&apos;,
                         [header, row(&apos;rollback&apos;, 1), row(&apos;invalid&apos;, 0)].join(&apos;\n&apos;))
                     assert invalid.status == 400 &amp;&amp; invalid.body.message.contains(&apos;CSV record 2&apos;)
                     assert childIds(&apos;coordinates&apos;) == coordinatesBefore : &apos;Rolled-back CSV changed coordinates&apos;

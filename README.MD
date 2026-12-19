@@ -224,28 +224,27 @@ It proxies `/graphql`, `/graphiql`, `/docs`, `/auth`, `/admin`, `/imports` and `
 
 ## Environment variables
 
-| Name                      | Description                                                                      | Required? | Default         |
-|---------------------------|----------------------------------------------------------------------------------|-----------|-----------------|
-| `DATABASE_URL`            | PostgreSQL JDBC URL                                                              | yes       |                 |
-| `DATABASE_USERNAME`       | PostgreSQL username                                                              | yes       |                 |
-| `DATABASE_PASSWORD`       | PostgreSQL password                                                              | yes       |                 |
-| `JWT_SECRET`              | JWT signing secret, at least 32 bytes in UTF-8                                   | yes       |                 |
-| `ADMIN_USERNAME`          | Username for initial administrator setup                                         | no        |                 |
-| `ADMIN_PASSWORD`          | Password for initial administrator setup                                         | no        |                 |
-| `AUTH_COOKIE_SECURE`      | Set the Secure flag on the refresh token cookie                                  | no        | `false`         |
-| `BACKEND_PORT`            | Backend HTTP port and frontend proxy target port                                 | no        | `8080`          |
-| `FRONTEND_PORT`           | Local frontend HTTP port                                                         | no        | `5173`          |
-| `DB_POOL_INITIAL`         | Initial number of DBCP2 connections                                              | no        | `1`             |
-| `DB_POOL_MAX`             | Maximum number of DBCP2 connections                                              | no        | `8`             |
-| `DB_POOL_IDLE`            | Maximum number of idle connections kept in the pool                              | no        | `4`             |
-| `DB_POOL_WAIT_MS`         | Maximum wait for a pooled connection, in milliseconds                            | no        | `5000`          |
-| `DB_POOL_LIFETIME_S`      | Maximum lifetime of a pooled connection, in seconds                              | no        | `1800`          |
-| `CACHE_HEAP_ENTRIES`      | Maximum number of entries in the coordinates L2 cache                            | no        | `512`           |
-| `CACHE_TTL_S`             | L2 cache entry lifetime, in seconds                                              | no        | `300`           |
-| `CACHE_LOG_STATS`         | Initial setting for logging L2 cache hits and misses                             | no        | `false`         |
-| `S3_ENDPOINT`             | S3 API URL, e.g. `http://localhost:9000` for local SeaweedFS                     | yes       |                 |
-| `S3_BUCKET`               | Bucket for uploaded CSV files                                                    | no        | `route-imports` |
-| `AWS_ACCESS_KEY_ID`       | S3 access key ID. Use the same value for the backend and SeaweedFS.              | yes       |                 |
-| `AWS_SECRET_ACCESS_KEY`   | S3 secret access key. Use the same value for the backend and SeaweedFS.          | yes       |                 |
-| `IMPORT_STORAGE_REQUIRED` | Require S3 upload to succeed before committing the import                        | no        | `true`          |
-
+| Name                      | Description                                                             | Required? | Default         |
+|---------------------------|-------------------------------------------------------------------------|-----------|-----------------|
+| `DATABASE_URL`            | PostgreSQL JDBC URL                                                     | yes       |                 |
+| `DATABASE_USERNAME`       | PostgreSQL username                                                     | yes       |                 |
+| `DATABASE_PASSWORD`       | PostgreSQL password                                                     | yes       |                 |
+| `JWT_SECRET`              | JWT signing secret, at least 32 bytes in UTF-8                          | yes       |                 |
+| `ADMIN_USERNAME`          | Username for initial administrator setup                                | no        |                 |
+| `ADMIN_PASSWORD`          | Password for initial administrator setup                                | no        |                 |
+| `AUTH_COOKIE_SECURE`      | Set the Secure flag on the refresh token cookie                         | no        | `false`         |
+| `BACKEND_PORT`            | Backend HTTP port and frontend proxy target port                        | no        | `8080`          |
+| `FRONTEND_PORT`           | Local frontend HTTP port                                                | no        | `5173`          |
+| `DB_POOL_INITIAL`         | Initial number of DBCP2 connections                                     | no        | `1`             |
+| `DB_POOL_MAX`             | Maximum number of DBCP2 connections                                     | no        | `8`             |
+| `DB_POOL_IDLE`            | Maximum number of idle connections kept in the pool                     | no        | `4`             |
+| `DB_POOL_WAIT_MS`         | Maximum wait for a pooled connection, in milliseconds                   | no        | `5000`          |
+| `DB_POOL_LIFETIME_S`      | Maximum lifetime of a pooled connection, in seconds                     | no        | `1800`          |
+| `CACHE_HEAP_ENTRIES`      | Maximum number of entries in the coordinates L2 cache                   | no        | `512`           |
+| `CACHE_TTL_S`             | L2 cache entry lifetime, in seconds                                     | no        | `300`           |
+| `CACHE_LOG_STATS`         | Initial setting for logging L2 cache hits and misses                    | no        | `false`         |
+| `S3_ENDPOINT`             | S3 API URL, e.g. `http://localhost:9000` for local SeaweedFS            | yes       |                 |
+| `S3_BUCKET`               | Bucket for uploaded CSV files                                           | no        | `route-imports` |
+| `AWS_ACCESS_KEY_ID`       | S3 access key ID. Use the same value for the backend and SeaweedFS.     | yes       |                 |
+| `AWS_SECRET_ACCESS_KEY`   | S3 secret access key. Use the same value for the backend and SeaweedFS. | yes       |                 |
+| `IMPORT_STORAGE_REQUIRED` | Require S3 upload to succeed before committing the import               | no        | `true`          |

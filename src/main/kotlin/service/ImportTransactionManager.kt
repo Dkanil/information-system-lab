@@ -26,25 +26,23 @@ class ImportTransactionManager(
   fun execute(csv: ByteArray): ImportResult {
     val key = UUID.randomUUID().toString()
     val id = imports.reserve(key)
-    while (true) {
-      val outcome = TransactionOutcome()
-      val result = try {
-        routes.importFile(id, csv) { bytes ->
-          TransactionSynchronizationManager.registerSynchronization(outcome)
-          val stored = storeFile(key, bytes)
-//        throw RuntimeException("Demo exception")
-          stored
-        }
-      } catch (error: Exception) {
-        if (outcome.rolledBack) {
-          runCatching { storage.remove(key) }.onFailure(error::addSuppressed)
-        }
-        cleanup(id)
-        throw error
+    val outcome = TransactionOutcome()
+    val result = try {
+      routes.importFile(id, csv) { bytes ->
+        TransactionSynchronizationManager.registerSynchronization(outcome)
+        val stored = storeFile(key, bytes)
+//      throw RuntimeException("Demo exception")
+        stored
+      }
+    } catch (error: Exception) {
+      if (outcome.rolledBack) {
+        runCatching { storage.remove(key) }.onFailure(error::addSuppressed)
       }
       cleanup(id)
-      return result
+      throw error
     }
+    cleanup(id)
+    return result
   }
 
   @Scheduled(fixedDelay = 30000)
