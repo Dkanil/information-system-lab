@@ -34,19 +34,19 @@ export default function Imports() {
     return () => controller.abort();
   }, [offset, limit, reload]);
 
-  async function downloadTemplate() {
+  async function downloadCsv(id) {
     setDownloading(true);
     setTemplateError(null);
     try {
-      const response = await authenticatedFetch("/api/imports/template");
-      if (!response.ok) throw new Error(`Template download failed (${response.status})`);
+      const response = await authenticatedFetch(id ? `/api/imports/${id}/file` : "/api/imports/template");
+      if (!response.ok) throw new Error(`CSV download failed (${response.status})`);
       if (response.headers.get("content-type")?.split(";")[0] !== "text/csv") {
-        throw new Error("Server did not return a CSV template");
+        throw new Error("Server did not return a CSV file");
       }
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement("a");
       link.href = url;
-      link.download = "routes-template.csv";
+      link.download = id ? `import-${id}.csv` : "routes-template.csv";
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
@@ -79,7 +79,7 @@ export default function Imports() {
         <label>Routes file (UTF-8 CSV, up to 5 MiB)
           <input name="file" type="file" accept=".csv,text/csv" required disabled={uploading} />
         </label>
-        <button type="button" onClick={downloadTemplate} disabled={downloading}>
+        <button type="button" onClick={() => downloadCsv()} disabled={downloading}>
           {downloading ? "Downloading…" : "Download CSV template"}
         </button>
       </div>
@@ -106,9 +106,12 @@ export default function Imports() {
       <div className="toolbar"><h2>Import history</h2>
         <button disabled={loading} onClick={() => setReload((n) => n + 1)}>Refresh</button></div>
       <ErrorMessage error={historyError} />
-      {!historyError && <table><thead><tr><th>ID</th><th>Status</th><th>User</th><th>Routes added</th></tr></thead>
+      {!historyError && <table><thead><tr><th>ID</th><th>Status</th><th>User</th><th>Routes added</th><th>CSV file</th></tr></thead>
         <tbody>{records.slice(0, limit).map((row) => <tr key={row.id}>
           <td>{row.id}</td><td>{row.status}</td><td>{row.username}</td><td>{row.addedCount ?? "—"}</td>
+          <td>{row.fileAvailable
+            ? <button disabled={downloading} onClick={() => downloadCsv(row.id)}>Download CSV</button>
+            : row.status === "SUCCESS" ? "File unavailable" : "—"}</td>
         </tr>)}</tbody></table>}
       {!historyError && !loading && !records.length && <p>No imports yet.</p>}
       <Pager offset={offset} limit={limit} hasNext={records.length > limit} disabled={loading || !!historyError}

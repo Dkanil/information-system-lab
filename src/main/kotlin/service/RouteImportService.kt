@@ -1,9 +1,11 @@
 package service
 
+import org.springframework.http.HttpStatus.NOT_FOUND
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.interceptor.TransactionAspectSupport
+import org.springframework.web.server.ResponseStatusException
 import repository.ImportRepository
 
 data class ImportIssue(val record: Int, val message: String)
@@ -19,6 +21,7 @@ data class ImportResult(
 class RouteImportService(
   private val writer: RouteImportWriter,
   private val imports: ImportRepository,
+  private val storage: ImportStorage
 ) {
   fun template(): String = RouteImportCsv.header.joinToString(",") + "\r\n"
 
@@ -44,6 +47,13 @@ class RouteImportService(
   @Transactional
   fun recordFailure() {
     imports.record(null)
+  }
+
+  fun download(id: Long): ByteArray {
+    val key = imports.downloadKey(id) ?: throw ResponseStatusException(
+      NOT_FOUND, "Import file not found"
+    )
+    return storage.read(key)
   }
 
   @Transactional(readOnly = true)
